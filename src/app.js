@@ -421,7 +421,6 @@ function renderSaliency() {
   const { prediction, tracker } = state.current || {};
   const visible = Boolean(prediction?.saliencyUrl && tracker?.explanationOpen && $('heatmap-toggle').checked);
   $('saliency-image').hidden = !visible;
-  $('saliency-image').style.opacity = $('heatmap-opacity').value;
   $('heatmap-controls').hidden = !(prediction?.saliencyUrl && tracker?.explanationOpen);
 }
 
@@ -593,10 +592,6 @@ function bindEvents() {
   $('heatmap-toggle').addEventListener('change', (e) => {
     state.current?.tracker.record('heatmap_toggle', e.target.checked);
     renderSaliency();
-  });
-  $('heatmap-opacity').addEventListener('input', renderSaliency);
-  $('heatmap-opacity').addEventListener('change', (e) => {
-    state.current?.tracker.record('heatmap_opacity', Number(e.target.value));
   });
 
   $('auth-button').addEventListener('click', () => {

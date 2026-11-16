@@ -16,7 +16,7 @@ step, so each thing a volunteer chooses to look at is recorded:
 
 | Part | What the volunteer sees |
 |---|---|
-| Saliency map | A heatmap over the image showing where the model looked, with a toggle and an opacity slider. Shown when the explanation is opened. |
+| Saliency map | A heatmap over the image showing where the model looked, with an on/off toggle. Shown when the explanation is opened. |
 | Class confidence | The model's confidence in every class, the AI's pick marked. Shown when the explanation is opened. |
 | Nearest training examples | Hidden until the volunteer clicks a class. For the AI's class: *"Why Ring?"*, the training galaxies most like this one that were labelled Ring (factual). For any other class: *"Why not Shell?"*, the most similar Shells (a case-based counterfactual). One class is open at a time. |
 
@@ -157,8 +157,7 @@ the branch). `.nojekyll` is already in place.
         { "type": "explanation_open", "t_ms": 2210 },
         { "type": "examples_open", "t_ms": 5120, "detail": { "label": "shell", "kind": "counterfactual" } },
         { "type": "examples_close", "t_ms": 7310, "detail": { "label": "shell" } },
-        { "type": "select", "t_ms": 7950, "detail": "ring" },
-        { "type": "heatmap_opacity", "t_ms": 4012, "detail": 0.85 }
+        { "type": "select", "t_ms": 7950, "detail": "ring" }
       ]
     },
     "participant": {                          // on every classification
@@ -177,8 +176,8 @@ the branch). `.nojekyll` is already in place.
         "type": "heatmap", "subject_id": "1234", "ai_label": "ring", // the galaxy shown, and its AI class
         "option_subject_ids": ["88", "1234", "57", "301"], // whose heat map each option was
         "correct_index": 1, "chosen_index": 1, "correct": true,
-        "answer_changes": 0, "final_opacity": 0.35, "opacity_changes": 2,
-        "events": [{ "type": "select", "t_ms": 2100, "detail": 1 }, { "type": "opacity", "t_ms": 3400, "detail": 0.35 }],
+        "answer_changes": 0, "heatmaps_shown_at_end": true, "heatmap_toggles": 2,
+        "events": [{ "type": "select", "t_ms": 2100, "detail": 1 }, { "type": "toggle", "t_ms": 3400, "detail": false }, { "type": "toggle", "t_ms": 4900, "detail": true }],
         "started_at": "…", "completed_at": "…", "duration_ms": 7120
       },
       "probabilities": {
@@ -235,7 +234,7 @@ taken from other galaxies. The volunteer picks the one they think is real.
 There is no feedback on whether they were right.
 
 - **Heat map.** Each option is shown laid over the galaxy, the selected one
-  also over a large view, and one slider sets the overlays' opacity.
+  also over a large view, and one switch turns all the overlays on or off.
 - **Class confidences.** Each option is a full confidence breakdown, highest
   class first.
 

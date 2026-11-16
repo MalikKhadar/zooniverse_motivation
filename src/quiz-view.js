@@ -2,7 +2,6 @@ import { scoreQuestion } from './quiz.js';
 
 const LETTERS = 'ABCD';
 
-const DEFAULT_OPACITY = 0.6;
 const MAX_EVENTS = 50;
 
 /**
@@ -114,7 +113,7 @@ function galaxyFigure() {
   return { figure, caption };
 }
 
-/** The galaxy with a heat map laid over it; the map follows the opacity slider. */
+/** The galaxy with a heat map laid over it; the map follows the on/off switch. */
 function overlaid(imageUrl, saliencyUrl, alt) {
   const frame = document.createElement('div');
   frame.className = 'quiz-frame';
@@ -132,29 +131,26 @@ function overlaid(imageUrl, saliencyUrl, alt) {
 
 /**
  * Heat map question. Every option is shown laid over the galaxy, and the
- * selected one also over the large view; one slider sets the overlays'
- * opacity.
+ * selected one also over the large view; one switch turns all the overlays
+ * on or off.
  */
 export function runHeatmapQuestion(container, question, { clock } = {}) {
   const { figure, caption } = galaxyFigure();
   const large = overlaid(question.imageUrl, null, 'The galaxy');
-  const slider = document.createElement('label');
-  slider.className = 'slider quiz-opacity';
-  const sliderInput = document.createElement('input');
-  sliderInput.type = 'range';
-  sliderInput.min = '0';
-  sliderInput.max = '1';
-  sliderInput.step = '0.05';
-  sliderInput.value = String(DEFAULT_OPACITY);
-  slider.append('Heat map opacity', sliderInput);
-  figure.append(large.frame, caption, slider);
+  const toggle = document.createElement('label');
+  toggle.className = 'toggle quiz-heat-toggle';
+  const toggleInput = document.createElement('input');
+  toggleInput.type = 'checkbox';
+  toggleInput.checked = true;
+  toggle.append(toggleInput, 'Show heat maps');
+  figure.append(large.frame, caption, toggle);
 
   const { form, record, done } = runQuestion(container, question, {
     clock,
     title: 'Spot the real heat map',
     intro: 'One of these heat maps shows where the AI looked when it classified this galaxy. ' +
       'The other three belong to other galaxies. Which one is real? ' +
-      'Use the slider to see each map more or less strongly.',
+      'You can turn the heat maps off to see the galaxy underneath.',
     noun: 'Heat map',
     galaxy: figure,
     renderOption: option => overlaid(question.imageUrl, option.saliencyUrl, '').frame,
@@ -163,12 +159,13 @@ export function runHeatmapQuestion(container, question, { clock } = {}) {
       large.heat.hidden = false;
       caption.textContent = `The galaxy with heat map ${LETTERS[index]}`;
     },
-    extra: () => ({ finalOpacity: Number(sliderInput.value) }),
+    extra: () => ({ heatmapsShown: toggleInput.checked }),
   });
 
-  form.style.setProperty('--quiz-opacity', String(DEFAULT_OPACITY));
-  sliderInput.addEventListener('input', () => form.style.setProperty('--quiz-opacity', sliderInput.value));
-  sliderInput.addEventListener('change', () => record('opacity', Number(sliderInput.value)));
+  toggleInput.addEventListener('change', () => {
+    form.classList.toggle('heatmaps-off', !toggleInput.checked);
+    record('toggle', toggleInput.checked);
+  });
   return done;
 }
 

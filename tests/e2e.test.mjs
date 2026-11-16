@@ -91,6 +91,8 @@ test('demo: agree with the AI after viewing the explanation', async () => {
   assert.equal(await page.getAttribute(otherRow, 'aria-expanded'), 'true');
   assert.ok(await page.locator(`#neighbours-${OTHER_LABEL} img`).count() > 0);
 
+  assert.equal(await page.locator('#heatmap-controls input[type=range]').count(), 0, 'no opacity slider');
+  assert.equal(await page.$eval('#saliency-image', el => getComputedStyle(el).opacity), '0.6');
   await page.uncheck('#heatmap-toggle');
   assert.equal(await page.isVisible('#saliency-image'), false);
 
@@ -279,11 +281,15 @@ async function answerHeatmap(page, { pickReal = true } = {}) {
   assert.equal(maps.filter(m => m === realMap).length, 1, 'exactly one option is the real map');
   const index = pickReal ? maps.indexOf(realMap) : maps.findIndex(m => m !== realMap);
   await form.locator('.quiz-option').nth(index).click();
-  // The chosen map is laid over the large view, and the slider sets every overlay's opacity.
+  // The chosen map is laid over the large view, and one switch hides or shows every overlay.
   assert.equal(await form.locator('.quiz-galaxy .quiz-heat').getAttribute('src'), maps[index]);
-  await form.locator('.quiz-opacity input').fill('0.25');
-  const opacities = await form.locator('.quiz-heat').evaluateAll(imgs => imgs.map(i => getComputedStyle(i).opacity));
-  assert.deepEqual(opacities, ['0.25', '0.25', '0.25', '0.25', '0.25']);
+  const visible = () => form.locator('.quiz-heat').evaluateAll(imgs => imgs.map(i => getComputedStyle(i).visibility));
+  assert.deepEqual(await visible(), Array(5).fill('visible'), 'heat maps start on');
+  assert.equal(await form.locator('input[type=range]').count(), 0, 'no opacity slider');
+  await form.locator('.quiz-heat-toggle input').uncheck();
+  assert.deepEqual(await visible(), Array(5).fill('hidden'));
+  await form.locator('.quiz-heat-toggle input').check();
+  await form.locator('.quiz-heat-toggle input').uncheck();
   await form.locator('button[type=submit]').click();
   return { galaxy, index };
 }
@@ -387,9 +393,9 @@ test('surveys: skepticism once on first visit, needs check-in after every 5th cl
   const quiz = fifth.metadata.xai_quiz.heatmap;
   assert.equal(quiz.correct, true);
   assert.equal(quiz.chosen_index, answered.index);
-  assert.equal(quiz.final_opacity, 0.25);
-  assert.equal(quiz.opacity_changes, 1);
-  assert.deepEqual(quiz.events.map(e => e.type), ['select', 'opacity']);
+  assert.equal(quiz.heatmaps_shown_at_end, false);
+  assert.equal(quiz.heatmap_toggles, 3);
+  assert.deepEqual(quiz.events.map(e => [e.type, e.detail]), [['select', answered.index], ['toggle', false], ['toggle', true], ['toggle', false]]);
   const probs = fifth.metadata.xai_quiz.probabilities;
   assert.equal(probs.correct, true);
   assert.equal(probs.subject_id, answeredProbs.subjectId);

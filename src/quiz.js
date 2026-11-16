@@ -171,7 +171,7 @@ export function buildCounterfactualQuestion({ candidates, pool, excludeIds = [],
 
 /** The record stored with the classification. */
 export function scoreQuestion(question, chosenIndex, {
-  startedAt, completedAt, changes, events = [], finalOpacity = null,
+  startedAt, completedAt, changes, events = [], heatmapsShown = null,
 }) {
   return {
     type: question.type,
@@ -183,8 +183,10 @@ export function scoreQuestion(question, chosenIndex, {
     chosen_index: chosenIndex,
     correct: chosenIndex === question.correctIndex,
     answer_changes: changes,
-    final_opacity: finalOpacity,
-    opacity_changes: events.filter(e => e.type === 'opacity').length,
+    ...(heatmapsShown === null ? {} : {
+      heatmaps_shown_at_end: heatmapsShown,
+      heatmap_toggles: events.filter(e => e.type === 'toggle').length,
+    }),
     events,
     started_at: new Date(startedAt).toISOString(),
     completed_at: new Date(completedAt).toISOString(),
