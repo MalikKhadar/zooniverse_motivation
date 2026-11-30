@@ -230,14 +230,12 @@ export function runCounterfactualQuestion(container, question, { clock, labelNam
   figure.append(frame, caption);
 
   const name = label => labelNames[label] || label;
-  const picked = name(question.aiLabel);
   const contrast = name(question.contrastLabel);
   return runQuestion(container, question, {
     clock,
     title: 'Spot the real "Why not?"',
-    intro: `The AI said this galaxy is ${picked}. "Why not ${contrast}?" shows the ${contrast} galaxies ` +
-      "from the AI's training that look most like the galaxy. Each set below was found for a different " +
-      `${picked} galaxy. Which set was found for this one?`,
+    intro: `One of these sets shows the ${contrast} galaxies from the AI's training that look most like ` +
+      'this galaxy. The other three belong to other galaxies. Which one is real?',
     noun: 'Set',
     galaxy: figure,
     renderOption: (option) => {

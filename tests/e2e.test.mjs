@@ -330,8 +330,7 @@ async function answerCounterfactual(page) {
   const subject = DEMO_SUBJECTS.find(s => s.locations[0]['image/jpeg'] === galaxy);
   const aiLabel = subject.metadata['#ai_label'];
   const intro = await form.locator('.survey-intro').textContent();
-  assert.match(intro, new RegExp(`The AI said this galaxy is ${LABEL_NAMES[aiLabel]}`));
-  const contrast = Object.keys(LABEL_NAMES).find(label => intro.includes(`"Why not ${LABEL_NAMES[label]}?"`));
+  const contrast = Object.keys(LABEL_NAMES).find(label => intro.includes(`shows the ${LABEL_NAMES[label]} galaxies`));
   assert.ok(contrast && contrast !== aiLabel, 'asks about a class the AI did not pick');
   const real = JSON.parse(subject.metadata['#ai_examples']).filter(e => e.label === contrast).map(e => e.url).join();
   const sets = [];

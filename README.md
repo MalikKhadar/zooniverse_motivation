@@ -245,9 +245,10 @@ Shell galaxies. Only the galaxy each explanation came from differs, so the
 class alone never gives the answer away, and no two options are identical.
 - **Counterfactual ("Why not …?").** Each option is a "Why not Y?" set of
   training galaxies, found for a different galaxy. Y is the AI's runner-up for
-  the galaxy shown where possible (e.g. "The AI said Long tail. Each 'Why not
-  Ring?' set below was found for a different Long tail galaxy. Which was found
-  for this one?"). Every set differs, all have the same number of images, none
+  the galaxy shown where possible, and all four source galaxies share the AI's
+  class (e.g. "One of these sets shows the Ring galaxies from the AI's training
+  that look most like this galaxy. The other three belong to other galaxies.
+  Which one is real?"). Every set differs, all have the same number of images, none
   contains the galaxy itself, and decoys that overlap least are preferred.
 
 Each question's galaxy is one still waiting in the volunteer's queue, so they
