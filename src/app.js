@@ -6,8 +6,6 @@ import { DEMO_PROJECT, DEMO_WORKFLOW, DEMO_SUBJECTS } from './demo.js';
 import { Participant } from './participant.js';
 import { SKEPTICISM_SURVEY, NEEDS_SURVEY } from './surveys.js';
 import { runSurvey } from './survey-view.js';
-import { buildHeatmapQuestion, buildProbabilityQuestion, buildCounterfactualQuestion } from './quiz.js';
-import { runHeatmapQuestion, runProbabilityQuestion, runCounterfactualQuestion } from './quiz-view.js';
 
 const EXPLANATION_MODES = ['on-request', 'always', 'never'];
 const ADVANCE_DELAY_MS = 900;
@@ -44,10 +42,6 @@ const state = {
   workflow: null,
   queue: [],
   seen: new Set(),
-  // Every galaxy fetched so far with an AI prediction: the pool for the
-  // check-in explanation questions.
-  // id -> { id, imageUrl, saliencyUrl, label, probabilities, examples }
-  known: new Map(),
   current: null, // { subject, prediction, tracker }
   busy: false,
   stats: { accept: 0, reject: 0 },
@@ -103,54 +97,9 @@ async function nextReviewable() {
     }
     const batch = await source.nextBatch();
     if (!batch.length) return null;
-    remember(batch);
     state.queue.push(...batch);
   }
   return null;
-}
-
-function remember(subjects) {
-  for (const subject of subjects) {
-    const prediction = parsePrediction(subject, CONFIG.metadataKeys, LABEL_NAMES);
-    if (!prediction) continue;
-    const id = String(subject.id);
-    state.known.set(id, {
-      id,
-      imageUrl: subjectImage(subject, prediction),
-      saliencyUrl: prediction.saliencyUrl,
-      label: prediction.label,
-      probabilities: prediction.probabilities,
-      examples: Object.fromEntries(Object.entries(prediction.examplesByLabel)
-        .map(([label, items]) => [label, items.map(item => item.url)])),
-    });
-  }
-}
-
-const QUESTIONS = {
-  heatmap: { build: buildHeatmapQuestion, run: runHeatmapQuestion, skipped: 'not_enough_heatmaps' },
-  probabilities: { build: buildProbabilityQuestion, run: runProbabilityQuestion, skipped: 'not_enough_other_classes' },
-  counterfactual: { build: buildCounterfactualQuestion, run: runCounterfactualQuestion, skipped: 'not_enough_example_sets' },
-};
-
-/**
- * One check-in explanation question. Its galaxy is one still in the queue, so
- * the participant hasn't seen its explanation; it is then dropped from the
- * queue so they don't classify it after seeing its explanation here.
- * `usedIds` keeps the questions at one check-in on different galaxies.
- */
-async function askQuestion(type, usedIds) {
-  const { build, run, skipped } = QUESTIONS[type];
-  const question = build({
-    candidates: state.queue.map(s => state.known.get(String(s.id))).filter(Boolean),
-    pool: [...state.known.values()],
-    excludeIds: [String(state.current.subject.id), ...usedIds],
-  });
-  if (!question) return { type, skipped };
-  usedIds.push(question.subjectId);
-  state.queue = state.queue.filter(s => String(s.id) !== question.subjectId);
-  show('state-survey');
-  window.scrollTo(0, 0);
-  return run($('state-survey'), question, { labelNames: LABEL_NAMES });
 }
 
 function prefetch() {
@@ -494,13 +443,9 @@ async function submit() {
   if (settings.surveys && participant.checkInDueOnNext(CONFIG.surveys.checkInEvery) && !state.current.needs) {
     const result = await askSurvey(NEEDS_SURVEY);
     state.current.needs = { ...result, block: participant.data.checkInCount + 1 };
-    const quiz = {};
-    const usedIds = [];
-    for (const type of CONFIG.surveys.quiz) quiz[type] = await askQuestion(type, usedIds);
-    if (CONFIG.surveys.quiz.length) state.current.quiz = quiz;
     show('state-review');
   }
-  const { needs, quiz } = state.current;
+  const { needs } = state.current;
 
   const classification = buildClassification({
     project: state.project,
@@ -521,7 +466,6 @@ async function submit() {
     extraMetadata: {
       participant: participant.metadata(),
       ...(needs ? { needs } : {}),
-      ...(quiz ? { xai_quiz: quiz } : {}),
     },
   });
 

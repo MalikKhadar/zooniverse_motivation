@@ -265,88 +265,6 @@ async function answerSurvey(page, id, value) {
 }
 
 /** Answers the check-in heat map question, picking the real map or a decoy. */
-async function answerHeatmap(page, { pickReal = true } = {}) {
-  const form = page.locator('form.quiz[data-quiz="heatmap"]');
-  await form.waitFor();
-  assert.equal(await page.isHidden('#state-review'), true, 'the classify view (and its overlay) is hidden');
-  assert.equal(await form.locator('button[type=submit]').isDisabled(), true, 'cannot continue before choosing');
-  const galaxy = await form.locator('.quiz-galaxy .quiz-frame img').first().getAttribute('src');
-  assert.equal(await form.locator('.quiz-galaxy .quiz-heat').isHidden(), true, 'no overlay before choosing');
-  const realMap = galaxy.replace(/\.jpg$/, '-saliency.png');
-  const maps = await form.locator('.quiz-option .quiz-heat').evaluateAll(imgs => imgs.map(i => i.getAttribute('src')));
-  // Every option is laid over the same galaxy.
-  const backs = await form.locator('.quiz-option .quiz-frame img:first-child').evaluateAll(imgs => imgs.map(i => i.getAttribute('src')));
-  assert.deepEqual(backs, [galaxy, galaxy, galaxy, galaxy]);
-  assert.equal(maps.length, 4);
-  assert.equal(maps.filter(m => m === realMap).length, 1, 'exactly one option is the real map');
-  const index = pickReal ? maps.indexOf(realMap) : maps.findIndex(m => m !== realMap);
-  await form.locator('.quiz-option').nth(index).click();
-  // The chosen map is laid over the large view, and one switch hides or shows every overlay.
-  assert.equal(await form.locator('.quiz-galaxy .quiz-heat').getAttribute('src'), maps[index]);
-  const visible = () => form.locator('.quiz-heat').evaluateAll(imgs => imgs.map(i => getComputedStyle(i).visibility));
-  assert.deepEqual(await visible(), Array(5).fill('visible'), 'heat maps start on');
-  assert.equal(await form.locator('input[type=range]').count(), 0, 'no opacity slider');
-  await form.locator('.quiz-heat-toggle input').uncheck();
-  assert.deepEqual(await visible(), Array(5).fill('hidden'));
-  await form.locator('.quiz-heat-toggle input').check();
-  await form.locator('.quiz-heat-toggle input').uncheck();
-  await form.locator('button[type=submit]').click();
-  return { galaxy, index };
-}
-
-/** Answers the check-in confidence question, picking the real breakdown. */
-async function answerProbabilities(page) {
-  const form = page.locator('form.quiz[data-quiz="probabilities"]');
-  await form.waitFor();
-  assert.equal(await form.locator('button[type=submit]').isDisabled(), true, 'cannot continue before choosing');
-  const galaxy = await form.locator('.quiz-galaxy img').getAttribute('src');
-  const subject = DEMO_SUBJECTS.find(s => s.locations[0]['image/jpeg'] === galaxy);
-  const realTop = LABEL_NAMES[subject.metadata['#ai_label']];
-  const tops = await form.locator('.quiz-probs li:first-child .quiz-prob-name').allTextContents();
-  assert.deepEqual(tops, [realTop, realTop, realTop, realTop], 'every option is topped by the AI\'s class');
-  // Find the real one by its whole breakdown.
-  const real = Object.entries(JSON.parse(subject.metadata['#ai_probabilities']))
-    .sort((a, b) => b[1] - a[1]).map(([label, p]) => `${LABEL_NAMES[label]}${Math.round(p * 100)}%`).join('|');
-  const shown = [];
-  for (const option of await form.locator('.quiz-option').all()) {
-    const rows = await option.locator('.quiz-probs li').evaluateAll(lis => lis.map(li =>
-      li.querySelector('.quiz-prob-name').textContent + li.querySelector('.bar-value').textContent));
-    shown.push(rows.join('|'));
-  }
-  assert.equal(new Set(shown).size, 4, 'all four breakdowns differ');
-  const index = shown.indexOf(real);
-  assert.ok(index >= 0, 'the real breakdown is one of the options');
-  await form.locator('.quiz-option').nth(index).click();
-  await form.locator('button[type=submit]').click();
-  return { subjectId: subject.id, index };
-}
-
-/** Answers the check-in counterfactual question, picking this galaxy's set. */
-async function answerCounterfactual(page) {
-  const form = page.locator('form.quiz[data-quiz="counterfactual"]');
-  await form.waitFor();
-  assert.equal(await form.locator('button[type=submit]').isDisabled(), true, 'cannot continue before choosing');
-  const galaxy = await form.locator('.quiz-galaxy img').getAttribute('src');
-  const subject = DEMO_SUBJECTS.find(s => s.locations[0]['image/jpeg'] === galaxy);
-  const aiLabel = subject.metadata['#ai_label'];
-  const intro = await form.locator('.survey-intro').textContent();
-  const contrast = Object.keys(LABEL_NAMES).find(label => intro.includes(`shows the ${LABEL_NAMES[label]} galaxies`));
-  assert.ok(contrast && contrast !== aiLabel, 'asks about a class the AI did not pick');
-  const real = JSON.parse(subject.metadata['#ai_examples']).filter(e => e.label === contrast).map(e => e.url).join();
-  const sets = [];
-  for (const option of await form.locator('.quiz-option').all()) {
-    sets.push((await option.locator('.quiz-examples img').evaluateAll(imgs => imgs.map(i => i.getAttribute('src')))).join());
-  }
-  assert.equal(sets.length, 4);
-  assert.equal(new Set(sets).size, 4, 'all four sets differ');
-  assert.equal(new Set(sets.map(set => set.split(',').length)).size, 1, 'every set has the same number of images');
-  const index = sets.indexOf(real);
-  assert.ok(index >= 0, "this galaxy's set is one of the options");
-  await form.locator('.quiz-option').nth(index).click();
-  await form.locator('button[type=submit]').click();
-  return { subjectId: subject.id, aiLabel, contrast, index };
-}
-
 async function classifyDirect(page, times) {
   for (let i = 0; i < times; i += 1) {
     const before = await page.evaluate(() => window.__secondLook.participant.classificationCount);
@@ -384,41 +302,10 @@ test('surveys: skepticism once on first visit, needs check-in after every 5th cl
 
   await answerSurvey(page, 'needs', 3);
   const fifthSubject = await page.evaluate(() => window.__secondLook.state.current.subject.id);
-  const answered = await answerHeatmap(page);
-  const answeredProbs = await answerProbabilities(page);
-  const answeredCf = await answerCounterfactual(page);
   await page.waitForFunction(() => window.__secondLook.participant.classificationCount === 5);
   const fifth = await lastPayload(page);
-  const quiz = fifth.metadata.xai_quiz.heatmap;
-  assert.equal(quiz.correct, true);
-  assert.equal(quiz.chosen_index, answered.index);
-  assert.equal(quiz.heatmaps_shown_at_end, false);
-  assert.equal(quiz.heatmap_toggles, 3);
-  assert.deepEqual(quiz.events.map(e => [e.type, e.detail]), [['select', answered.index], ['toggle', false], ['toggle', true], ['toggle', false]]);
-  const probs = fifth.metadata.xai_quiz.probabilities;
-  assert.equal(probs.correct, true);
-  assert.equal(probs.subject_id, answeredProbs.subjectId);
-  assert.equal(probs.chosen_index, answeredProbs.index);
-  assert.notEqual(probs.subject_id, quiz.subject_id, 'the two questions use different galaxies');
-  assert.notEqual(probs.subject_id, fifthSubject);
-  assert.equal(probs.ai_label, DEMO_SUBJECTS.find(s => s.id === probs.subject_id).metadata['#ai_label']);
-  const aiLabelOf = id => DEMO_SUBJECTS.find(s => s.id === id).metadata['#ai_label'];
-  assert.ok(probs.option_subject_ids.every(id => aiLabelOf(id) === probs.ai_label), 'confidence options share a class');
-  assert.ok(quiz.option_subject_ids.every(id => aiLabelOf(id) === quiz.ai_label), 'heat map options share a class');
-  const cf = fifth.metadata.xai_quiz.counterfactual;
-  assert.equal(cf.correct, true);
-  assert.equal(cf.subject_id, answeredCf.subjectId);
-  assert.equal(cf.contrast_label, answeredCf.contrast);
-  assert.equal(cf.chosen_index, answeredCf.index);
-  assert.equal(cf.ai_label, answeredCf.aiLabel);
-  assert.ok(cf.option_subject_ids.every(id => aiLabelOf(id) === cf.ai_label), 'counterfactual options share a class');
-  assert.equal(new Set([quiz.subject_id, probs.subject_id, cf.subject_id, fifthSubject]).size, 4,
-    'each question uses its own galaxy');
-  assert.equal(quiz.option_subject_ids.length, 4);
-  assert.ok(answered.galaxy.includes(quiz.subject_id.replace('demo-', '')));
-  assert.notEqual(quiz.subject_id, fifthSubject, 'not the galaxy just classified');
-  assert.equal(await page.evaluate(id => window.__secondLook.state.queue.some(s => s.id === id), quiz.subject_id), false,
-    'the quiz galaxy is dropped from the queue');
+  assert.equal(fifth.metadata.xai_quiz, undefined, 'no explanation questions');
+  assert.deepEqual(fifth.links.subjects, [String(fifthSubject)]);
   assert.equal(fifth.metadata.ai_review.decision, 'reject');
   assert.equal(fifth.metadata.participant.classification_number, 5);
   assert.equal(fifth.metadata.needs.survey, 'needs');
@@ -446,13 +333,8 @@ test('surveys: a failed submission after the check-in does not ask it again', as
   await page.evaluate(() => { window.__secondLook.participant.data.classificationCount = 4; });
   await page.click('#submit-button');
   await answerSurvey(page, 'needs', 5);
-  // The mock queue has too few galaxies with heat maps for a question.
   await page.waitForSelector('#feedback.error');
-  assert.deepEqual(mock.posted[0].metadata.xai_quiz, {
-    heatmap: { type: 'heatmap', skipped: 'not_enough_heatmaps' },
-    probabilities: { type: 'probabilities', skipped: 'not_enough_other_classes' },
-    counterfactual: { type: 'counterfactual', skipped: 'not_enough_example_sets' },
-  });
+  assert.equal(mock.posted[0].metadata.xai_quiz, undefined);
 
   await page.click('#submit-button');
   await page.waitForFunction(() => !window.__secondLook.state.busy);
