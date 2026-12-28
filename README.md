@@ -20,14 +20,12 @@ step, so each thing a volunteer chooses to look at is recorded:
 | Class confidence | The model's confidence in every class, the AI's pick marked. Shown when the explanation is opened. |
 | Nearest training examples | Hidden until the volunteer clicks a class. For the AI's class: *"Why Ring?"*, the training galaxies most like this one that were labelled Ring (factual). For any other class: *"Why not Shell?"*, the most similar Shells (a case-based counterfactual). One class is open at a time. |
 
-Each decision is sent to Panoptes as an ordinary classification. Metadata
-records whether the volunteer opened the explanation, how long they kept it
-open, and how long they took to decide, so you can study how explanations
-change agreement with the AI.
+Each decision is sent to Panoptes as an ordinary classification, along with the
+AI's answer. For people in the study, how they decided (whether they opened the
+explanation, how long they took) goes to a separate study server.
 
-Volunteers also answer short questionnaires. A few questions on attitudes to
-AI come on their first visit, and a three-item check-in on autonomy,
-competence and relatedness comes after every fifth classification. See [Questionnaires](#questionnaires).
+Volunteers can join a research study, which adds questionnaires. Everyone else
+classifies without them. See [The study](#the-study).
 
 Like [cosmic-canvas](https://github.com/astrohayley/cosmic-canvas), it has no
 build step: static HTML, CSS and ES modules that you can host on GitHub Pages.
@@ -39,10 +37,14 @@ npm start            # or: python3 -m http.server 8080
 ```
 
 Open <http://localhost:8080/>. With no project configured it runs in **demo
-mode** with 22 example galaxies in six tidal-feature classes (long tail, one
-arm, two arms, ring, shell, stream). The AI predictions and attention maps are
+mode** with 22 example galaxies and six classes (one arm, two arms, ring, shell,
+stream, lens). Long tails count as streams. There are no example lenses yet, so
+Lens can be picked but has no training examples to show. The AI predictions and attention maps are
 made up, and 5 of the 22 are deliberately wrong. Nothing is sent to Zooniverse, and the payload that
 would have been sent appears under "Last classification payload".
+
+**Done & Talk** submits the answer, then opens the galaxy's page on the
+project's Talk forum, as on zooniverse.org. It appears only for a real project, not in demo mode.
 
 Keyboard: <kbd>1</kbd>–<kbd>6</kbd> pick a class · <kbd>Enter</kbd> submit · <kbd>E</kbd> show/hide the explanation.
 
@@ -96,7 +98,8 @@ List the model's classes in `CONFIG.classes`, keyed by the raw label in
 not one of these classes are skipped. A silhouette can be any single-colour SVG
 or transparent PNG; the page tints it to match the theme. The silhouettes in
 `assets/classes/` were made by masking out one clear example of each class,
-in the style of the Tidal Tales icons. `scripts/silhouette.py` does the
+in the style of the Tidal Tales icons, except the lens, which is drawn by hand
+(`lens.svg`). `scripts/silhouette.py` does the
 masking; choose the source images in `SILHOUETTE_FROM` in
 `scripts/make_demo_subjects.py`.
 
@@ -109,18 +112,20 @@ URL parameters:
 |---|---|
 | `?project=12345` | Project ID (without one, the page runs in demo mode) |
 | `?workflow=67890` | Workflow ID (default: the project's first active workflow) |
+| `?gold=54321` | Workflow of expert-labelled galaxies, used for the first classification of each session |
 | `?env=staging` | Use the Panoptes staging API |
 | `?xai=on-request` \| `always` \| `never` | How explanations are offered (see below) |
 | `?demo` | Force demo mode |
 | `?debug` | Show the classification payload in live mode too |
-| `?surveys=off` | Skip both questionnaires for this visit |
 | `?reset` | Forget this browser's participant ID, answers and classification count |
 
-### 4. (Optional) Let volunteers sign in
+### 4. Set up sign-in
 
-Without sign-in, classifications are anonymous. To credit volunteers, register
-an OAuth application on Panoptes and add this page's exact URL as its redirect
-URI. Then put the client ID in `CONFIG.oauthClientId`. The page uses the
+People can classify without signing in, but only signed-in people can be in the
+study. Register an [OAuth application on Panoptes](https://panoptes.zooniverse.org/oauth/applications)
+and add this page's exact URL, without parameters, as its redirect URI. The page
+puts `?project=…&workflow=…` back after sign-in. Signed-in classifications carry
+the volunteer's Zooniverse username in the project's exports. Then put the client ID in `CONFIG.oauthClientId`. The page uses the
 implicit grant, which works from a static site without a client secret.
 
 ### 5. Deploy
@@ -129,6 +134,9 @@ Push to GitHub and enable **Settings → Pages → Deploy from a branch** (root 
 the branch). `.nojekyll` is already in place.
 
 ## What gets recorded
+
+**Zooniverse** gets the classification and nothing about the study, not even
+whether the person is taking part:
 
 ```jsonc
 {
@@ -141,7 +149,34 @@ the branch). `.nojekyll` is already in place.
     "ai_review": {
       "decision": "reject",                   // "accept" if the AI's class was submitted
       "chosen_label": "ring",
-      "ai_label": "shell", "ai_confidence": 0.58, "ai_model": "tidal-cnn-v1",
+      "ai_label": "shell", "ai_confidence": 0.58, "ai_model": "tidal-cnn-v1"
+    },
+    "context": {
+      "unassisted": false,                    // true: classified without the AI ("decision": "unassisted")
+      "gold": false,                          // true: an expert-labelled galaxy
+      "assigned_workflow": "456"              // the volunteer's workflow, even when the galaxy came from the gold one
+    }
+  },
+  "links": { "project": "123", "workflow": "456", "subjects": ["901"] },
+  "completed": true
+}
+```
+
+**The study server** ([`server/`](server/README.md)) gets this for each classification by
+someone in the study, plus separate `consent`, `intake` and `withdrawal` records:
+
+```jsonc
+{
+  "id": "…", "type": "classification", "created_at": "…",
+  "participant": "9f2c…",                     // pseudonym: the same for one person throughout, on any device
+  "data": {
+    "classification_id": "123456",            // joins this to the Zooniverse export
+    "project": "123", "workflow": "456", "subjects": ["901"],
+    "classification_number": 5,
+    "session": { "number": 2, "position": 3, "started_at": "…" },
+    "unassisted": false, "gold": false, "assigned_workflow": "456",
+    "started_at": "…", "finished_at": "…",
+    "review": {                               // everything in ai_review, and:
       "explanation_mode": "on-request",
       "explanation_available": true,
       "explanation_parts": ["saliency", "probabilities", "examples"],
@@ -153,65 +188,78 @@ the branch). `.nojekyll` is already in place.
       "selection_changes": 1,                 // times the volunteer picked a class
       "examples_viewed": ["shell", "ring"],   // classes drilled into, in order
       "counterfactual_viewed": true,          // opened any class other than the AI's
-      "events": [                              // up to 100 interactions
+      "events": [                             // up to 100 interactions
         { "type": "explanation_open", "t_ms": 2210 },
         { "type": "examples_open", "t_ms": 5120, "detail": { "label": "shell", "kind": "counterfactual" } },
-        { "type": "examples_close", "t_ms": 7310, "detail": { "label": "shell" } },
         { "type": "select", "t_ms": 7950, "detail": "ring" }
       ]
     },
-    "participant": {                          // on every classification
-      "id": "3f1c…",                          // anonymous, stored in this browser
-      "classification_number": 5,             // this volunteer's nth classification
-      "skepticism": { "survey": "ai_skepticism", "responses": { … }, "scores": { "skepticism": 4.5 }, … }
-    },
-    "needs": {                                // only on every 5th classification
-      "survey": "needs", "version": "1", "block": 1,
-      "responses": { "autonomy": 6, "competence": 5, "relatedness": 2 },
-      "scores": { "autonomy": 6, "competence": 5, "relatedness": 2 },
-      "started_at": "…", "completed_at": "…", "duration_ms": 9234
+    "questionnaires": {
+      "explanation_influence": { … },         // only when an explanation was viewed
+      "needs": { … }, "motivation": { … }     // only on the 3rd classification of a session
     }
-  },
-  "links": { "project": "123", "workflow": "456", "subjects": ["901"] },
-  "completed": true
+  }
 }
 ```
+
+Each Zooniverse account has one **pseudonym**, made by the study server with a
+secret key. To get it, the page passes the person's Zooniverse sign-in to the study
+server, which checks it with Zooniverse and doesn't store it or the account. How it
+works is in [`server/README.md`](server/README.md#pseudonyms).
+
+Records wait in the browser until the server confirms them, so an outage delays
+data instead of losing it, unless the person never comes back.
 
 The AI's label and confidence are copied into each classification. If you
 re-upload subjects with a newer model, each classification still shows which
 prediction the volunteer was judging.
 
-## Questionnaires
+## The study
 
-Both questionnaires use 7-point scales and must be fully answered before the
-volunteer can continue. They are defined in [`src/surveys.js`](src/surveys.js),
-and `CONFIG.surveys` turns them on or off.
+1. **Information sheet** ([`information-sheet.html`](information-sheet.html), the
+   IRB text word for word), then two eligibility questions: living in the US, and
+   aged 18 or over. Only whether both were "yes" is kept.
+2. **Sign-in** with Zooniverse. Anyone not signed in only classifies. A participant
+   who comes back signed out (a sign-in lasts about two hours) chooses between
+   signing in and continuing without the study.
+3. **Intake**, once: the AIAS-4 and familiarity with each kind of explanation.
+4. **Classifying.** A session is a run of classifications with no more than 60
+   minutes between one and the next. In each session:
+   - the first galaxy comes from the gold workflow and is classified without the
+     AI. If someone returns after a longer gap, the galaxy on screen is swapped
+     for one of these;
+   - after the 3rd classification come the needs check-in and the SIMS.
+5. **After any classification where explanations were viewed**, one question per
+   kind viewed: "To what extent did this explanation inform your classification?"
 
-**AI skepticism (first visit).** Six items on attitudes to AI in general:
-three distrust items and three reverse-keyed trust items. The score is the
-mean, and a higher score means more skeptical. The items are adapted from the
-Trust in Automated Systems scale (Jian, Bisantz & Drury, 2000) and reworded to
-refer to AI rather than a specific system. Replace them with another instrument
-if your study calls for one.
+People who aren't signed in, decline, aren't eligible or leave the study still classify, including
+the unassisted first galaxy and the AI afterwards. They get no questionnaires, and
+no behaviour (timings, clicks, explanation use) is recorded for them. **Leave the
+study** is in the header at all times, also during a questionnaire.
 
-**Needs check-in (every 5th classification).** One item each for autonomy,
-competence and relatedness, adapted from the single-item basic psychological
-needs measures. The items are reworded in the past tense to refer to the
-classifications the volunteer has just done, following the Zooniverse
-adaptation of the BPNSFS items. Each item is scored on its own, from
-1 (very strongly disagree) to 7 (very strongly agree). The check-in opens after
-the volunteer decides on their 5th, 10th, 15th… subject. The answers go in
-that classification, so they reach Panoptes together.
-`CONFIG.surveys.checkInEvery` changes the interval.
+| Questionnaire | Scale | Source |
+|---|---|---|
+| AIAS-4, 4 items | 1–10 | Grassini (2023), published wording |
+| Explanation familiarity, 4 items | 1–5 | Written for this study |
+| Explanation influence, 1–4 items | 1–5 | Written for this study |
+| Needs (autonomy, competence, relatedness), 3 items | 1–7 | Single-item needs measures, reworded in the past tense |
+| SIMS, 16 items | 1–7 | Guay, Vallerand & Blanchard (2000), as reprinted in Standage et al. (2003) |
 
-**Where the answers go.** A static page can only send data to Zooniverse as
-classifications, so answers travel in classification metadata (see above).
-Each browser gets a random participant ID that links a volunteer's
-classifications and answers. The ID is stored in `localStorage` with their
-skepticism answers and classification count. The count carries over between
-visits, so the check-in stays on schedule. Clearing site data or switching
-browsers starts a new participant. Get informed consent and ethics approval as
-your institution requires before collecting survey data.
+The questionnaires are in [`src/surveys.js`](src/surveys.js), and the timing is in
+`CONFIG.study`. Scores are the mean of a subscale's items.
+
+**The gold workflow** (`CONFIG.goldWorkflowId` or `?gold=`) holds the
+expert-labelled galaxies and needs the same question task. Never put the expert's
+labels in its metadata, which is public. Match them by subject ID in the analysis.
+Without this workflow, the first galaxy is an ordinary one with its prediction hidden.
+
+**The study server** is set in `CONFIG.study.serverUrl`. Without it, or without
+sign-in set up, nobody is asked to join the study and everyone only classifies.
+
+**Several devices.** In a new browser, a participant signs in from the information
+sheet and carries on: no repeated intake, the same session, and leaving the study
+holds everywhere. For people not in the study, only the browser remembers their
+choice (in `localStorage`, per account), so a new browser shows the sheet again.
 
 ## Explanation modes
 
@@ -243,7 +291,10 @@ python3 scripts/make_demo_subjects.py path/to/images   # rebuild the demo from <
 | `src/classification.js` | Decision/explanation timing and the Panoptes payload |
 | `src/panoptes.js` | Panoptes API client and OAuth sign-in |
 | `src/surveys.js`, `src/survey-view.js` | Questionnaire items, scoring and form |
-| `src/participant.js` | Anonymous participant ID, answers and classification count |
+| `src/study-view.js`, `information-sheet.html` | Information sheet, eligibility and sign-in screens |
+| `src/study-log.js` | Sends study records to the study server |
+| `server/` | The study server, and how to install it |
+| `src/participant.js` | Enrolment, intake answers and sessions, per account |
 | `src/demo.js`, `src/demo-data.js`, `demo/morphology/` | Offline demo subjects (images and made-up predictions) |
 | `assets/classes/` | Class silhouettes (made by `scripts/silhouette.py`) |
 | `scripts/` | Subject upload (panoptes-client) and demo generation |

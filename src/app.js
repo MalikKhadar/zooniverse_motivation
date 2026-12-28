@@ -1,38 +1,78 @@
 import { CONFIG, LABEL_NAMES, CLASS_LABELS } from './config.js';
 import { parsePrediction, subjectImage } from './ai.js';
-import { ReviewTracker, buildClassification, answerIndex } from './classification.js';
+import { ReviewTracker, buildClassification, answerIndex, withoutBehaviour } from './classification.js';
 import { PanoptesClient, Auth } from './panoptes.js';
 import { DEMO_PROJECT, DEMO_WORKFLOW, DEMO_SUBJECTS } from './demo.js';
-import { Participant } from './participant.js';
-import { SKEPTICISM_SURVEY, NEEDS_SURVEY } from './surveys.js';
+import { Participant, randomId } from './participant.js';
+import { StudyLog, fetchStudyState } from './study-log.js';
+import { AIAS4_SURVEY, FAMILIARITY_SURVEY, NEEDS_SURVEY, SIMS_SURVEY, followUpSurvey } from './surveys.js';
 import { runSurvey } from './survey-view.js';
+import { showInfoSheet, askEligibility, showIneligible, showSignIn } from './study-view.js';
 
 const EXPLANATION_MODES = ['on-request', 'always', 'never'];
 const ADVANCE_DELAY_MS = 900;
+const SESSION_CHECK_MS = 30_000;
+
+const auth = new Auth({ storageKey: `${CONFIG.source}:token` });
+auth.restoreSearch();
 
 const params = new URLSearchParams(window.location.search);
 const projectId = params.get('project') || CONFIG.projectId;
 const settings = {
   projectId,
   workflowId: params.get('workflow') || CONFIG.workflowId,
+  goldWorkflowId: params.get('gold') || CONFIG.goldWorkflowId,
   environment: params.get('env') || CONFIG.environment,
   explanationMode: EXPLANATION_MODES.includes(params.get('xai')) ? params.get('xai') : CONFIG.explanationMode,
   demo: params.has('demo') || !projectId,
   debug: params.has('debug'),
-  surveys: params.get('surveys') !== 'off',
 };
 
 function localStore() {
   try { return window.localStorage; } catch (_) { return null; }
 }
 
-const participant = new Participant({
-  storageKey: `${CONFIG.source}:participant:${settings.demo ? 'demo' : settings.projectId}`,
-  storage: localStore(),
-});
+/**
+ * Records are kept per Zooniverse account, so people sharing a browser don't
+ * share a place in the study. Before sign-in there is one record without an
+ * account, which the account takes over.
+ */
+const PARTICIPANT_KEY = `${CONFIG.source}:participant:${settings.demo ? 'demo' : settings.projectId}`;
+
+function participantFor(userId) {
+  return new Participant({
+    storageKey: userId ? `${PARTICIPANT_KEY}:${userId}` : PARTICIPANT_KEY,
+    storage: localStore(),
+    sessionGapMs: CONFIG.study.sessionGapMinutes * 60_000,
+  });
+}
+
+/** The study status of every account that has signed in on this browser. */
+function accountStatusesHere() {
+  try {
+    const storage = localStore();
+    return Object.keys(storage || {})
+      .filter(key => key.startsWith(`${PARTICIPANT_KEY}:`))
+      .map(key => JSON.parse(storage.getItem(key))?.status ?? null);
+  } catch (_) {
+    return [];
+  }
+}
+
+let participant = participantFor(null);
 if (params.has('reset')) participant.reset();
 
-const auth = new Auth({ storageKey: `${CONFIG.source}:token` });
+const studyLog = new StudyLog({
+  serverUrl: settings.demo ? '' : CONFIG.study.serverUrl,
+  storageKey: `${CONFIG.source}:outbox`,
+  storage: localStore(),
+});
+/** The study needs sign-in, and somewhere private to send the answers. */
+const studyAvailable = settings.demo || Boolean(CONFIG.study.serverUrl && CONFIG.oauthClientId);
+
+/** Aborted when the volunteer leaves the study, which closes any open questionnaire. */
+const leaving = new AbortController();
+
 const client = new PanoptesClient({ environment: settings.environment, getToken: () => auth.token });
 
 const $ = (id) => document.getElementById(id);
@@ -42,9 +82,13 @@ const state = {
   workflow: null,
   queue: [],
   seen: new Set(),
-  current: null, // { subject, prediction, tracker }
+  // { subject, workflow, tracker, selected, prediction, gold }; prediction is
+  // null when the volunteer classifies unassisted
+  current: null,
+  goldQueue: [],
+  goldWorkflow: null,
   busy: false,
-  stats: { accept: 0, reject: 0 },
+  stats: { accept: 0, reject: 0, unassisted: 0 },
 };
 
 /* ---------- Data sources ---------- */
@@ -57,7 +101,10 @@ const demoSource = {
     // Cycle through the demo subjects forever.
     return DEMO_SUBJECTS.map(s => ({ ...s }));
   },
-  async submit() {},
+  async nextGoldBatch() {
+    return DEMO_SUBJECTS.slice(-3).reverse();
+  },
+  async submit() { return 'demo'; },
 };
 
 const panoptesSource = {
@@ -69,14 +116,27 @@ const panoptesSource = {
       if (!workflowId) throw new Error(`Project ${settings.projectId} has no active workflows.`);
     }
     const workflow = await client.getWorkflow(workflowId);
+    if (settings.goldWorkflowId) {
+      state.goldWorkflow = await client.getWorkflow(settings.goldWorkflowId);
+      checkWorkflow(state.goldWorkflow);
+    } else {
+      showWarning('No workflow of expert-labelled galaxies is set (goldWorkflowId), so the first ' +
+        'classification of each session uses an ordinary galaxy.');
+    }
     return { project, workflow };
   },
   async nextBatch() {
     const subjects = await client.getQueuedSubjects(state.workflow.id, CONFIG.subjectBatchSize);
     return subjects.filter(s => !state.seen.has(String(s.id)));
   },
+  async nextGoldBatch() {
+    if (!state.goldWorkflow) return [];
+    const subjects = await client.getQueuedSubjects(state.goldWorkflow.id, 3);
+    return subjects.filter(s => !state.seen.has(String(s.id)));
+  },
   async submit(classification) {
-    await client.createClassification(classification);
+    const created = await client.createClassification(classification);
+    return created.classifications?.[0]?.id ?? null;
   },
 };
 
@@ -100,6 +160,22 @@ async function nextReviewable() {
     state.queue.push(...batch);
   }
   return null;
+}
+
+/**
+ * A subject to classify without the AI: an expert-labelled one, or an ordinary
+ * one with its prediction withheld if none can be had.
+ */
+async function nextUnassisted() {
+  try {
+    if (!state.goldQueue.length) state.goldQueue.push(...await source.nextGoldBatch());
+  } catch (err) {
+    console.warn('Could not load the expert-labelled galaxies:', err);
+  }
+  const subject = state.goldQueue.shift();
+  if (subject) return { subject, prediction: null, workflow: state.goldWorkflow || state.workflow, gold: true };
+  const next = await nextReviewable();
+  return next && { ...next, prediction: null, workflow: state.workflow, gold: false };
 }
 
 function prefetch() {
@@ -137,14 +213,15 @@ function renderHeader() {
   document.title = CONFIG.title;
   $('project-name').textContent = state.project?.display_name || '';
 
-  const { accept, reject } = state.stats;
-  const total = accept + reject;
+  const { accept, reject, unassisted } = state.stats;
+  const total = accept + reject + unassisted;
   $('stats').textContent = total
     ? `${total} reviewed · ${accept} accepted · ${reject} rejected`
     : '';
 
   const canSignIn = !settings.demo && Boolean(CONFIG.oauthClientId);
   $('auth-button').hidden = !canSignIn;
+  $('leave-button').hidden = !participant.enrolled;
   $('auth-button').textContent = auth.token ? `Sign out${auth.login ? ` (${auth.login})` : ''}` : 'Sign in';
 }
 
@@ -157,6 +234,7 @@ function renderChoices() {
   const { prediction } = state.current;
   const list = $('class-options');
   list.replaceChildren();
+  list.classList.toggle('unassisted', !prediction);
   CLASS_LABELS.forEach((label, index) => {
     const { name, icon } = CONFIG.classes[label];
     const option = document.createElement('button');
@@ -164,7 +242,7 @@ function renderChoices() {
     option.className = 'class-option';
     option.dataset.label = label;
     option.setAttribute('role', 'radio');
-    if (label === prediction.label) option.classList.add('is-ai');
+    if (label === prediction?.label) option.classList.add('is-ai');
 
     const key = document.createElement('kbd');
     key.textContent = String(index + 1);
@@ -177,7 +255,7 @@ function renderChoices() {
     caption.textContent = name;
     option.append(key, silhouette, caption);
 
-    if (label === prediction.label) {
+    if (label === prediction?.label) {
       const tag = document.createElement('span');
       tag.className = 'ai-tag';
       tag.textContent = "AI's pick";
@@ -195,7 +273,14 @@ function renderSelection() {
     const isSelected = option.dataset.label === selected;
     option.classList.toggle('is-selected', isSelected);
     option.setAttribute('aria-checked', String(isSelected));
-    option.tabIndex = isSelected ? 0 : -1;
+    option.tabIndex = isSelected || (!selected && !option.previousElementSibling) ? 0 : -1;
+  }
+  $('submit-button').classList.toggle('neutral', !prediction);
+  if (!prediction) {
+    $('submit-button').classList.remove('agree', 'disagree');
+    $('submit-button-text').textContent = selected ? `Submit: ${LABEL_NAMES[selected]}` : 'Pick a class';
+    setDecisionEnabled(true);
+    return;
   }
   const agree = selected === prediction.label;
   $('submit-button').classList.toggle('agree', agree);
@@ -340,9 +425,25 @@ function renderSubject() {
   $('subject-id').textContent = subject.id;
 
   const slug = state.project?.slug;
-  $('talk-link').hidden = !slug;
-  if (slug) $('talk-link').href = `https://www.zooniverse.org/projects/${slug}/talk/subjects/${subject.id}`;
+  $('talk-button').hidden = !slug;
 
+  $('unassisted-note').hidden = Boolean(prediction);
+  $('suggestion').hidden = !prediction;
+  $('choice-prompt').textContent = prediction
+    ? "Keep the AI's choice, or pick the class you see."
+    : 'Pick the class you see.';
+  if (prediction) renderPrediction(prediction);
+
+  renderChoices();
+  $('explain-button').hidden = !tracker.explanationAvailable || settings.explanationMode === 'always';
+  $('feedback').hidden = true;
+  setDecisionEnabled(true);
+  setExplanationOpen(settings.explanationMode === 'always' && tracker.explanationAvailable);
+
+  show('state-review');
+}
+
+function renderPrediction(prediction) {
   $('ai-label').textContent = prediction.displayLabel;
   const hasConfidence = prediction.confidence !== null;
   $('confidence').hidden = !hasConfidence;
@@ -353,17 +454,8 @@ function renderSubject() {
   }
   $('model-name').hidden = !prediction.model;
   $('model-name').textContent = prediction.model ? `Model: ${prediction.model}` : '';
-
-  renderChoices();
   $('saliency-image').src = prediction.saliencyUrl || '';
   renderExplanation(prediction);
-
-  $('explain-button').hidden = !tracker.explanationAvailable || settings.explanationMode === 'always';
-  $('feedback').hidden = true;
-  setDecisionEnabled(true);
-  setExplanationOpen(settings.explanationMode === 'always' && tracker.explanationAvailable);
-
-  show('state-review');
 }
 
 function renderSaliency() {
@@ -388,7 +480,9 @@ function setExplanationOpen(open) {
 }
 
 function setDecisionEnabled(enabled) {
-  $('submit-button').disabled = !enabled;
+  const canSubmit = enabled && Boolean(state.current?.selected);
+  $('submit-button').disabled = !canSubmit;
+  $('talk-button').disabled = !canSubmit;
   for (const option of $('class-options').children) option.disabled = !enabled;
 }
 
@@ -403,7 +497,8 @@ function showFeedback(kind, message) {
 
 async function advance() {
   try {
-    const next = await nextReviewable();
+    const unassisted = participant.nextPlace().position === 1;
+    const next = unassisted ? await nextUnassisted() : await nextReviewable();
     if (!next) {
       state.current = null;
       show('state-finished');
@@ -411,8 +506,11 @@ async function advance() {
     }
     state.seen.add(String(next.subject.id));
     state.current = {
+      workflow: state.workflow,
+      gold: false,
       ...next,
-      selected: next.prediction.label,
+      selected: next.prediction?.label ?? null,
+      answers: {}, // questionnaires already filled in, in case submitting fails
       openExamples: null,
       tracker: new ReviewTracker({ prediction: next.prediction, explanationMode: settings.explanationMode }),
     };
@@ -423,37 +521,84 @@ async function advance() {
   }
 }
 
-function askSurvey(survey) {
+function showStudyScreen() {
   show('state-survey');
   window.scrollTo(0, 0);
-  return runSurvey($('state-survey'), survey);
+  return $('state-survey');
 }
 
-async function submit() {
-  if (!state.current || state.busy) return;
+/** Resolves to null if the volunteer leaves the study instead of answering. */
+function askSurvey(survey) {
+  return runSurvey(showStudyScreen(), survey, { signal: leaving.signal });
+}
+
+/** Asks what is due after this decision. Answers stay on the subject. */
+async function askAfterDecision(place) {
+  const { tracker, answers } = state.current;
+  const viewed = tracker.explanationTypesViewed();
+  const due = {
+    ...(viewed.length ? { explanation_influence: followUpSurvey(viewed) } : {}),
+    ...(place.position === CONFIG.study.checkInAfter ? { needs: NEEDS_SURVEY, motivation: SIMS_SURVEY } : {}),
+  };
+  for (const [key, survey] of Object.entries(due)) {
+    if (participant.enrolled && !answers[key]) answers[key] = await askSurvey(survey);
+  }
+  show('state-review');
+}
+
+/**
+ * If the volunteer was away long enough for a new session to begin, swaps the
+ * subject on screen for an unassisted one. Returns whether it did.
+ */
+function restartLapsedSession() {
+  const { current } = state;
+  if (!current?.prediction || state.busy || $('state-review').hidden) return false;
+  if (participant.nextPlace().position !== 1) return false;
+  state.seen.delete(String(current.subject.id));
+  state.queue.unshift(current.subject);
+  state.current = null;
+  advance();
+  return true;
+}
+
+/** With `talk`, opens the subject's Talk page once the classification is in. */
+async function submit({ talk = false } = {}) {
+  if (!state.current?.selected || state.busy) return;
+  if (auth.expired) {
+    // Signed out now, so out of the study until they sign in again.
+    auth.clear();
+    participant = participantFor(null);
+    renderHeader();
+    await showSignIn(showStudyScreen(), signIn, { expired: true });
+    show('state-review');
+    restartLapsedSession();
+    return;
+  }
+  if (restartLapsedSession()) return;
   state.busy = true;
   setDecisionEnabled(false);
 
-  const { subject, tracker, selected } = state.current;
+  const { subject, workflow, tracker, selected, gold, answers } = state.current;
+  const place = participant.nextPlace();
   const finishedAt = Date.now();
+  if (talk) tracker.record('talk');
   const review = tracker.finish(selected);
   const { decision } = review;
+  const context = {
+    unassisted: decision === 'unassisted',
+    gold,
+    assigned_workflow: String(state.workflow.id), // gold subjects are in a workflow of their own
+  };
 
-  // Kept on the subject so a failed submission doesn't ask the check-in twice.
-  if (settings.surveys && participant.checkInDueOnNext(CONFIG.surveys.checkInEvery) && !state.current.needs) {
-    const result = await askSurvey(NEEDS_SURVEY);
-    state.current.needs = { ...result, block: participant.data.checkInCount + 1 };
-    show('state-review');
-  }
-  const { needs } = state.current;
+  if (participant.enrolled) await askAfterDecision(place);
 
   const classification = buildClassification({
     project: state.project,
-    workflow: state.workflow,
+    workflow,
     subject,
     task: CONFIG.task,
     answer: answerIndex(selected, CLASS_LABELS),
-    review,
+    review: withoutBehaviour(review),
     startedAt: tracker.startedAt,
     finishedAt,
     source: CONFIG.source,
@@ -463,17 +608,28 @@ async function submit() {
       utcOffsetSeconds: new Date().getTimezoneOffset() * 60,
       viewport: { width: window.innerWidth, height: window.innerHeight },
     },
-    extraMetadata: {
-      participant: participant.metadata(),
-      ...(needs ? { needs } : {}),
-    },
+    extraMetadata: { context },
   });
 
   try {
-    await source.submit(classification);
-    participant.recordClassification({ withCheckIn: Boolean(needs) });
+    const classificationId = await source.submit(classification);
+    // Checked now, because they may have left during a questionnaire.
+    const studyRecord = participant.enrolled ? studyLog.add('classification', participant.id, {
+      classification_id: classificationId,
+      ...classification.links,
+      ...participant.progress(place),
+      ...context,
+      started_at: classification.metadata.started_at,
+      finished_at: classification.metadata.finished_at,
+      review,
+      questionnaires: answers,
+    }) : null;
+    participant.recordClassification(place);
     if (settings.demo || settings.debug) {
-      $('payload-json').textContent = JSON.stringify(classification, null, 2);
+      $('payload-json').textContent = JSON.stringify({
+        to_zooniverse: classification,
+        to_study_server: studyRecord,
+      }, null, 2);
       $('payload-preview').hidden = false;
     }
     state.stats[decision] += 1;
@@ -484,6 +640,8 @@ async function submit() {
     setTimeout(async () => {
       await advance();
       state.busy = false;
+      // Last, so the Back button returns to the next subject.
+      if (talk) window.location.assign(`https://www.zooniverse.org/projects/${state.project.slug}/talk/subjects/${subject.id}`);
     }, ADVANCE_DELAY_MS);
   } catch (err) {
     showFeedback('error', `Could not submit: ${err.message || err}. Please try again.`);
@@ -500,7 +658,7 @@ function toggleExplanation() {
 function onKeydown(event) {
   if (event.altKey || event.ctrlKey || event.metaKey) return;
   if (event.target.closest?.('input, textarea, select')) return;
-  if ($('state-review').hidden) return;
+  if ($('state-review').hidden || $('leave-dialog').open) return;
   const key = event.key.toLowerCase();
   const number = Number(event.key);
   if (Number.isInteger(number) && number >= 1 && number <= CLASS_LABELS.length) {
@@ -514,7 +672,8 @@ function onKeydown(event) {
 }
 
 function bindEvents() {
-  $('submit-button').addEventListener('click', submit);
+  $('submit-button').addEventListener('click', () => submit());
+  $('talk-button').addEventListener('click', () => submit({ talk: true }));
   $('class-options').addEventListener('keydown', (event) => {
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
     if (!step || !state.current) return;
@@ -539,16 +698,93 @@ function bindEvents() {
   });
 
   $('auth-button').addEventListener('click', () => {
-    if (auth.token) {
-      auth.clear();
-      renderHeader();
+    if (!auth.token) {
+      signIn();
       return;
     }
-    window.location.href = client.authorizeUrl({
-      clientId: CONFIG.oauthClientId,
-      redirectUri: window.location.origin + window.location.pathname,
-    });
+    auth.clear();
+    window.location.reload();
   });
+
+  $('leave-button').addEventListener('click', () => {
+    $('leave-dialog').returnValue = '';
+    $('leave-dialog').showModal();
+  });
+  $('leave-dialog').addEventListener('close', () => {
+    if ($('leave-dialog').returnValue !== 'leave') return;
+    studyLog.add('withdrawal', participant.id);
+    participant.leave('withdrawn');
+    leaving.abort();
+    renderHeader();
+  });
+
+  setInterval(() => {
+    restartLapsedSession();
+    studyLog.flush();
+  }, SESSION_CHECK_MS);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) restartLapsedSession();
+  });
+}
+
+function signIn() {
+  auth.rememberSearch(window.location.search);
+  window.location.href = client.authorizeUrl({
+    clientId: CONFIG.oauthClientId,
+    redirectUri: window.location.origin + window.location.pathname,
+  });
+}
+
+/** Information sheet, then eligibility. Asked once. */
+async function enrol({ onSignIn } = {}) {
+  if (participant.status || !studyAvailable) return;
+  if (!await showInfoSheet(showStudyScreen(), CONFIG.study.infoSheet, onSignIn)) {
+    participant.leave('declined');
+  } else if (await askEligibility(showStudyScreen())) {
+    participant.enrol(CONFIG.study.infoSheetVersion);
+  } else {
+    participant.leave('ineligible');
+    await showIneligible(showStudyScreen());
+  }
+  renderHeader();
+}
+
+/**
+ * Settles whether this person is in the study, now that they are signed in.
+ * The study server gives the same pseudonym to an account in every browser, and
+ * says whether they already joined or left. People who declined aren't looked up.
+ */
+async function joinStudy() {
+  if (settings.demo) {
+    participant.data.id ||= randomId();
+  } else if (studyAvailable && [null, 'enrolled'].includes(participant.status)) {
+    try {
+      participant.sync(await fetchStudyState(CONFIG.study.serverUrl, auth.token));
+    } catch (err) {
+      console.warn(err);
+      if (!participant.id) {
+        // Nobody new can join without a pseudonym; ask again next time.
+        showWarning("We can't reach the study right now. You can still classify, and we'll try again next time you visit.");
+        return;
+      }
+    }
+  }
+  await enrol();
+  if (participant.enrolled && !participant.data.consentSent) {
+    studyLog.add('consent', participant.id, participant.data.consent);
+    participant.consentRecorded();
+  }
+  renderHeader();
+}
+
+async function askIntake() {
+  for (const survey of [AIAS4_SURVEY, FAMILIARITY_SURVEY]) {
+    if (!participant.enrolled || participant.intake[survey.id]) continue;
+    const result = await askSurvey(survey);
+    if (!result) continue;
+    participant.setIntake(survey.id);
+    studyLog.add('intake', participant.id, result);
+  }
 }
 
 function checkWorkflow(workflow) {
@@ -564,42 +800,58 @@ function checkWorkflow(workflow) {
 
 async function init() {
   bindEvents();
+  studyLog.flush();
   $('privacy-link').href = CONFIG.links.privacyPolicy;
   $('demo-banner').hidden = !settings.demo;
 
   if (!settings.demo) {
     const authError = auth.consumeRedirect();
     if (authError) showWarning(`Sign-in failed: ${authError}. Check the OAuth app's redirect URI on Panoptes.`);
-    if (auth.token && !auth.login) {
+    if (auth.token && !auth.userId) {
       try {
-        const me = await client.getMe();
-        auth.setLogin(me?.login || me?.display_name || null);
-      } catch (_) {
+        auth.setUser(await client.getMe());
+      } catch (err) {
         auth.clear();
+        showWarning(`Sign-in failed: ${err.message || err}`);
       }
+    }
+    if (auth.signedIn) {
+      const beforeSignIn = participant;
+      participant = participantFor(auth.userId);
+      if (params.has('reset')) participant.reset();
+      participant.adopt(beforeSignIn);
     }
   }
   renderHeader();
 
   try {
+    if (settings.demo || auth.signedIn) {
+      await joinStudy();
+    } else if (studyAvailable) {
+      // Signed out: only classifying, but anyone taking part gets to sign in first.
+      const accounts = accountStatusesHere();
+      if (!accounts.length) await enrol({ onSignIn: signIn });
+      if ([participant.status, ...accounts].includes('enrolled')) await showSignIn(showStudyScreen(), signIn);
+    }
+    show('state-loading');
     const { project, workflow } = await source.load();
     state.project = project;
     state.workflow = workflow;
     checkWorkflow(workflow);
+    if (!studyAvailable) {
+      showWarning('Nobody is asked to join the study until CONFIG.study.serverUrl and CONFIG.oauthClientId are set.');
+    }
     renderHeader();
   } catch (err) {
     showError(err.message || String(err));
     return;
   }
 
-  if (settings.surveys && CONFIG.surveys.skepticism && !participant.skepticism) {
-    participant.setSkepticism(await askSurvey(SKEPTICISM_SURVEY));
-  }
-
+  await askIntake();
   await advance();
 }
 
 // Exposed for tests and for poking around in the console.
-window.__secondLook = { state, settings, participant };
+window.__secondLook = { state, settings, auth, restartLapsedSession, get participant() { return participant; } };
 
 init();

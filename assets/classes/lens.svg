@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Drawn schematic of a gravitational lens: a galaxy with arcs of a background galaxy around it. -->
+  <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.2"/></filter>
+  <filter id="softer" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="5"/></filter>
+  <ellipse cx="64" cy="64" rx="19" ry="17" opacity=".75" filter="url(#softer)"/>
+  <circle cx="64" cy="64" r="8" filter="url(#soft)"/>
+  <g fill="none" stroke="#000" stroke-linecap="round" filter="url(#soft)">
+    <path d="M36.8 89.4A38 38 0 0 1 44 32" stroke-width="8" opacity=".85"/>
+    <path d="M96.9 45A38 38 0 0 1 92.2 89.4" stroke-width="6" opacity=".65"/>
+  </g>
+</svg>

@@ -192,6 +192,11 @@ kbd {
 .class-option:not(.is-selected) .class-name { opacity: 0.6; }
 .class-option kbd { position: absolute; top: 4px; left: 5px; }
 
+/* No AI answer to agree or disagree with: neutral outlines. */
+.unassisted .class-option { --tone: var(--border); }
+.unassisted .class-option:not(.is-selected) .class-icon,
+.unassisted .class-option:not(.is-selected) .class-name { opacity: 0.85; }
+
 /* The selected class: solid tone, glow ring, filled key and a check badge. */
 .class-option.is-selected { --tone: var(--reject); border-width: 3px; padding: 23px 3px 7px; }
 .class-option.is-selected.is-ai { --tone: var(--accept); }
@@ -199,6 +204,7 @@ kbd {
   background: color-mix(in srgb, var(--tone) 18%, var(--surface));
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--tone) 30%, transparent);
 }
+.unassisted .class-option.is-selected { --tone: var(--brand-strong); }
 .class-option.is-selected .class-name { font-weight: 700; }
 .class-option.is-selected kbd {
   top: 3px;
@@ -260,6 +266,7 @@ kbd {
 }
 .submit-button.agree { color: var(--accept); border-color: var(--accept); background: var(--accept-bg); }
 .submit-button.disagree { color: var(--reject); border-color: var(--reject); background: var(--reject-bg); }
+.submit-button.neutral { color: var(--brand-strong); border-color: var(--brand-strong); background: var(--info-bg); }
 .submit-button:not(:disabled):hover { filter: brightness(0.96); }
 
 .explain-button {
@@ -281,6 +288,8 @@ kbd {
   background: transparent;
   color: inherit;
 }
+
+.talk-button { width: 100%; margin-top: 8px; padding: 10px 12px; font-weight: 600; }
 
 .feedback { margin-top: 12px; padding: 8px 12px; border-radius: 6px; font-size: 14px; }
 .feedback.success { background: var(--info-bg); }
@@ -356,7 +365,8 @@ button.score-row .chevron::before {
 
 .likert-item { border: 0; border-top: 1px solid var(--border); margin: 0; padding: 14px 0; }
 .likert-item legend { padding: 0; font-size: 15px; float: left; width: 100%; margin-bottom: 10px; }
-.likert-options { clear: both; display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.likert-options { clear: both; display: grid; grid-template-columns: repeat(var(--points, 7), 1fr); gap: 6px; }
+.likert-options.yes-no { grid-template-columns: repeat(2, minmax(0, 140px)); }
 .likert-options label { position: relative; display: block; }
 .likert-options input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
 .likert-options span {
@@ -401,6 +411,28 @@ button.score-row .chevron::before {
 @media (prefers-color-scheme: dark) {
   .primary-button, .likert-options input:checked + span { color: #0b0f12; }
 }
+
+/* ---------- Study screens ---------- */
+
+.info-sheet { line-height: 1.6; }
+.info-sheet h3 { margin: 22px 0 6px; font-size: 16px; }
+.info-sheet p, .info-sheet ul { margin: 0 0 12px; }
+.info-sheet li { margin-bottom: 4px; }
+.info-sheet-page { max-width: 760px; margin: 24px auto; padding: 24px; }
+.already-in { font-size: 14px; color: var(--muted); }
+.study-card > p { margin: 0 0 16px; }
+
+.leave-dialog {
+  max-width: 440px;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+}
+.leave-dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
+.leave-dialog h2 { margin: 0 0 8px; font-size: 20px; }
+.dialog-buttons { display: flex; justify-content: flex-end; gap: 12px; margin-top: 20px; }
 
 /* ---------- Debug payload ---------- */
 

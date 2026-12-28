@@ -14,9 +14,9 @@ export const DEMO_SUBJECTS = [
     "metadata": {
       "#ai_label": "shell",
       "#ai_confidence": "0.73",
-      "#ai_probabilities": "{\"shell\": 0.73, \"ring\": 0.21, \"longtail\": 0.04, \"onearm\": 0.01, \"twoarm\": 0.01, \"stream\": 0.01}",
+      "#ai_probabilities": "{\"shell\": 0.73, \"ring\": 0.21, \"stream\": 0.05, \"onearm\": 0.01, \"twoarm\": 0.01, \"lens\": 0.0}",
       "#ai_saliency": "1",
-      "#ai_examples": "[{\"url\": \"demo/morphology/longtail4.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/longtail5.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/longtail1.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/onearm3.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm2.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm1.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/twoarm2.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/twoarm1.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/ring1.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring7.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring6.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/shell4.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell1.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell2.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/stream1.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream4.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream5.jpg\", \"label\": \"stream\"}]",
+      "#ai_examples": "[{\"url\": \"demo/morphology/onearm3.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm2.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm1.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/twoarm2.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/twoarm1.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/ring1.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring7.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring6.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/shell4.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell1.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell2.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/stream9.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream10.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream6.jpg\", \"label\": \"stream\"}]",
       "#ai_model": "demo-tidal-cnn (fake predictions)",
       "#demo_true_label": "shell"
     }
@@ -34,9 +34,9 @@ export const DEMO_SUBJECTS = [
     "metadata": {
       "#ai_label": "ring",
       "#ai_confidence": "0.44",
-      "#ai_probabilities": "{\"ring\": 0.44, \"shell\": 0.34, \"onearm\": 0.11, \"stream\": 0.06, \"longtail\": 0.05, \"twoarm\": 0.01}",
+      "#ai_probabilities": "{\"ring\": 0.44, \"shell\": 0.34, \"onearm\": 0.11, \"stream\": 0.11, \"twoarm\": 0.01, \"lens\": 0.0}",
       "#ai_saliency": "1",
-      "#ai_examples": "[{\"url\": \"demo/morphology/longtail5.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/longtail4.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/longtail1.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/onearm2.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm3.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm1.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/twoarm2.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/twoarm1.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/ring7.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring1.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring6.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/shell1.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell4.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell5.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/stream1.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream4.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream5.jpg\", \"label\": \"stream\"}]",
+      "#ai_examples": "[{\"url\": \"demo/morphology/onearm2.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm3.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm1.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/twoarm2.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/twoarm1.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/ring7.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring1.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring6.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/shell1.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell4.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell5.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/stream10.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream9.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream11.jpg\", \"label\": \"stream\"}]",
       "#ai_model": "demo-tidal-cnn (fake predictions)",
       "#demo_true_label": "shell"
     }
@@ -54,9 +54,9 @@ export const DEMO_SUBJECTS = [
     "metadata": {
       "#ai_label": "ring",
       "#ai_confidence": "0.85",
-      "#ai_probabilities": "{\"ring\": 0.85, \"shell\": 0.09, \"longtail\": 0.03, \"stream\": 0.02, \"twoarm\": 0.01, \"onearm\": 0.0}",
+      "#ai_probabilities": "{\"ring\": 0.85, \"shell\": 0.09, \"stream\": 0.05, \"twoarm\": 0.01, \"onearm\": 0.0, \"lens\": 0.0}",
       "#ai_saliency": "1",
-      "#ai_examples": "[{\"url\": \"demo/morphology/longtail6.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/longtail4.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/longtail2.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/onearm2.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm3.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm1.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/twoarm1.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/twoarm2.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/ring7.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring1.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring3.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/shell2.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell4.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell5.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/stream4.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream1.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream5.jpg\", \"label\": \"stream\"}]",
+      "#ai_examples": "[{\"url\": \"demo/morphology/onearm2.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm3.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm1.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/twoarm1.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/twoarm2.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/ring7.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring1.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring3.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/shell2.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell4.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell5.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/stream11.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream9.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream4.jpg\", \"label\": \"stream\"}]",
       "#ai_model": "demo-tidal-cnn (fake predictions)",
       "#demo_true_label": "ring"
     }
@@ -74,9 +74,9 @@ export const DEMO_SUBJECTS = [
     "metadata": {
       "#ai_label": "shell",
       "#ai_confidence": "0.8",
-      "#ai_probabilities": "{\"shell\": 0.8, \"ring\": 0.15, \"longtail\": 0.02, \"onearm\": 0.02, \"twoarm\": 0.01, \"stream\": 0.01}",
+      "#ai_probabilities": "{\"shell\": 0.8, \"ring\": 0.15, \"stream\": 0.03, \"onearm\": 0.02, \"twoarm\": 0.01, \"lens\": 0.0}",
       "#ai_saliency": "1",
-      "#ai_examples": "[{\"url\": \"demo/morphology/longtail4.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/longtail6.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/longtail5.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/onearm3.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm2.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm1.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/twoarm2.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/twoarm1.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/ring7.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring1.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring2.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/shell5.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell1.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell2.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/stream1.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream4.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream5.jpg\", \"label\": \"stream\"}]",
+      "#ai_examples": "[{\"url\": \"demo/morphology/onearm3.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm2.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm1.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/twoarm2.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/twoarm1.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/ring7.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring1.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring2.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/shell5.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell1.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell2.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/stream9.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream11.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream1.jpg\", \"label\": \"stream\"}]",
       "#ai_model": "demo-tidal-cnn (fake predictions)",
       "#demo_true_label": "shell"
     }
@@ -94,9 +94,9 @@ export const DEMO_SUBJECTS = [
     "metadata": {
       "#ai_label": "shell",
       "#ai_confidence": "0.63",
-      "#ai_probabilities": "{\"shell\": 0.63, \"ring\": 0.25, \"stream\": 0.08, \"longtail\": 0.02, \"onearm\": 0.01, \"twoarm\": 0.01}",
+      "#ai_probabilities": "{\"shell\": 0.63, \"ring\": 0.25, \"stream\": 0.1, \"onearm\": 0.01, \"twoarm\": 0.01, \"lens\": 0.0}",
       "#ai_saliency": "1",
-      "#ai_examples": "[{\"url\": \"demo/morphology/longtail5.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/longtail4.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/longtail1.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/onearm2.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm1.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm3.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/twoarm2.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/twoarm1.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/ring7.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring1.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring6.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/shell2.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell4.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell5.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/stream1.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream4.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream5.jpg\", \"label\": \"stream\"}]",
+      "#ai_examples": "[{\"url\": \"demo/morphology/onearm2.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm1.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm3.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/twoarm2.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/twoarm1.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/ring7.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring1.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring6.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/shell2.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell4.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell5.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/stream10.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream9.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream1.jpg\", \"label\": \"stream\"}]",
       "#ai_model": "demo-tidal-cnn (fake predictions)",
       "#demo_true_label": "shell"
     }
@@ -114,9 +114,9 @@ export const DEMO_SUBJECTS = [
     "metadata": {
       "#ai_label": "twoarm",
       "#ai_confidence": "0.69",
-      "#ai_probabilities": "{\"twoarm\": 0.69, \"onearm\": 0.18, \"longtail\": 0.08, \"stream\": 0.04, \"ring\": 0.01, \"shell\": 0.0}",
+      "#ai_probabilities": "{\"twoarm\": 0.69, \"onearm\": 0.18, \"stream\": 0.12, \"ring\": 0.01, \"shell\": 0.0, \"lens\": 0.0}",
       "#ai_saliency": "1",
-      "#ai_examples": "[{\"url\": \"demo/morphology/longtail1.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/longtail4.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/longtail5.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/onearm2.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm3.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm1.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/twoarm2.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/ring3.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring7.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring1.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/shell2.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell1.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell4.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/stream1.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream4.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream5.jpg\", \"label\": \"stream\"}]",
+      "#ai_examples": "[{\"url\": \"demo/morphology/onearm2.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm3.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm1.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/twoarm2.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/ring3.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring7.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring1.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/shell2.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell1.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell4.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/stream6.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream9.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream1.jpg\", \"label\": \"stream\"}]",
       "#ai_model": "demo-tidal-cnn (fake predictions)",
       "#demo_true_label": "twoarm"
     }
@@ -132,33 +132,33 @@ export const DEMO_SUBJECTS = [
       }
     ],
     "metadata": {
-      "#ai_label": "longtail",
+      "#ai_label": "onearm",
       "#ai_confidence": "0.49",
-      "#ai_probabilities": "{\"longtail\": 0.49, \"stream\": 0.35, \"onearm\": 0.05, \"twoarm\": 0.04, \"shell\": 0.04, \"ring\": 0.03}",
+      "#ai_probabilities": "{\"onearm\": 0.49, \"stream\": 0.35, \"lens\": 0.05, \"twoarm\": 0.04, \"shell\": 0.04, \"ring\": 0.03}",
       "#ai_saliency": "1",
-      "#ai_examples": "[{\"url\": \"demo/morphology/longtail4.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/longtail3.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/longtail5.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/onearm1.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm2.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm3.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/twoarm1.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/twoarm2.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/ring6.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring1.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring3.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/shell3.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell4.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell1.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/stream4.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream3.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream1.jpg\", \"label\": \"stream\"}]",
+      "#ai_examples": "[{\"url\": \"demo/morphology/onearm1.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm2.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm3.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/twoarm1.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/twoarm2.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/ring6.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring1.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring3.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/shell3.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell4.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell1.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/stream8.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream9.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream10.jpg\", \"label\": \"stream\"}]",
       "#ai_model": "demo-tidal-cnn (fake predictions)",
       "#demo_true_label": "stream"
     }
   },
   {
-    "id": "demo-longtail2",
+    "id": "demo-stream7",
     "locations": [
       {
-        "image/jpeg": "demo/morphology/longtail2.jpg"
+        "image/jpeg": "demo/morphology/stream7.jpg"
       },
       {
-        "image/png": "demo/morphology/longtail2-saliency.png"
+        "image/png": "demo/morphology/stream7-saliency.png"
       }
     ],
     "metadata": {
-      "#ai_label": "longtail",
-      "#ai_confidence": "0.64",
-      "#ai_probabilities": "{\"longtail\": 0.64, \"onearm\": 0.24, \"ring\": 0.08, \"stream\": 0.02, \"twoarm\": 0.01, \"shell\": 0.01}",
+      "#ai_label": "stream",
+      "#ai_confidence": "0.66",
+      "#ai_probabilities": "{\"stream\": 0.66, \"onearm\": 0.24, \"ring\": 0.08, \"twoarm\": 0.01, \"shell\": 0.01, \"lens\": 0.0}",
       "#ai_saliency": "1",
-      "#ai_examples": "[{\"url\": \"demo/morphology/longtail4.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/longtail5.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/longtail6.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/onearm1.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm3.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm2.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/twoarm1.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/twoarm2.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/ring4.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring3.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring2.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/shell4.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell5.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell3.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/stream2.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream1.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream3.jpg\", \"label\": \"stream\"}]",
+      "#ai_examples": "[{\"url\": \"demo/morphology/onearm1.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm3.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm2.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/twoarm1.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/twoarm2.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/ring4.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring3.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring2.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/shell4.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell5.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell3.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/stream9.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream10.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream11.jpg\", \"label\": \"stream\"}]",
       "#ai_model": "demo-tidal-cnn (fake predictions)",
-      "#demo_true_label": "longtail"
+      "#demo_true_label": "stream"
     }
   },
   {
@@ -174,9 +174,9 @@ export const DEMO_SUBJECTS = [
     "metadata": {
       "#ai_label": "ring",
       "#ai_confidence": "0.87",
-      "#ai_probabilities": "{\"ring\": 0.87, \"shell\": 0.09, \"stream\": 0.02, \"onearm\": 0.01, \"twoarm\": 0.01, \"longtail\": 0.0}",
+      "#ai_probabilities": "{\"ring\": 0.87, \"shell\": 0.09, \"stream\": 0.02, \"onearm\": 0.01, \"twoarm\": 0.01, \"lens\": 0.0}",
       "#ai_saliency": "1",
-      "#ai_examples": "[{\"url\": \"demo/morphology/longtail5.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/longtail4.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/longtail1.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/onearm2.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm3.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm1.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/twoarm2.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/twoarm1.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/ring6.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring7.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring5.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/shell2.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell1.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell5.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/stream1.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream4.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream5.jpg\", \"label\": \"stream\"}]",
+      "#ai_examples": "[{\"url\": \"demo/morphology/onearm2.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm3.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm1.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/twoarm2.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/twoarm1.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/ring6.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring7.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring5.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/shell2.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell1.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell5.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/stream10.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream9.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream6.jpg\", \"label\": \"stream\"}]",
       "#ai_model": "demo-tidal-cnn (fake predictions)",
       "#demo_true_label": "ring"
     }
@@ -193,10 +193,10 @@ export const DEMO_SUBJECTS = [
     ],
     "metadata": {
       "#ai_label": "stream",
-      "#ai_confidence": "0.75",
-      "#ai_probabilities": "{\"stream\": 0.75, \"longtail\": 0.16, \"twoarm\": 0.07, \"onearm\": 0.01, \"ring\": 0.01, \"shell\": 0.01}",
+      "#ai_confidence": "0.91",
+      "#ai_probabilities": "{\"stream\": 0.91, \"twoarm\": 0.07, \"onearm\": 0.01, \"ring\": 0.01, \"shell\": 0.01, \"lens\": 0.0}",
       "#ai_saliency": "1",
-      "#ai_examples": "[{\"url\": \"demo/morphology/longtail4.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/longtail5.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/longtail1.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/onearm3.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm2.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm1.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/twoarm1.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/twoarm2.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/ring5.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring1.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring6.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/shell2.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell1.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell5.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/stream5.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream3.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream1.jpg\", \"label\": \"stream\"}]",
+      "#ai_examples": "[{\"url\": \"demo/morphology/onearm3.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm2.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm1.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/twoarm1.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/twoarm2.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/ring5.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring1.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring6.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/shell2.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell1.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell5.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/stream5.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream3.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream9.jpg\", \"label\": \"stream\"}]",
       "#ai_model": "demo-tidal-cnn (fake predictions)",
       "#demo_true_label": "stream"
     }
@@ -214,9 +214,9 @@ export const DEMO_SUBJECTS = [
     "metadata": {
       "#ai_label": "ring",
       "#ai_confidence": "0.67",
-      "#ai_probabilities": "{\"ring\": 0.67, \"shell\": 0.22, \"onearm\": 0.04, \"twoarm\": 0.04, \"stream\": 0.03, \"longtail\": 0.0}",
+      "#ai_probabilities": "{\"ring\": 0.67, \"shell\": 0.22, \"onearm\": 0.04, \"twoarm\": 0.04, \"stream\": 0.03, \"lens\": 0.0}",
       "#ai_saliency": "1",
-      "#ai_examples": "[{\"url\": \"demo/morphology/longtail5.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/longtail4.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/longtail1.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/onearm2.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm1.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm3.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/twoarm1.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/twoarm2.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/ring7.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring4.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring6.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/shell4.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell1.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell2.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/stream1.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream4.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream5.jpg\", \"label\": \"stream\"}]",
+      "#ai_examples": "[{\"url\": \"demo/morphology/onearm2.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm1.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm3.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/twoarm1.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/twoarm2.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/ring7.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring4.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring6.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/shell4.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell1.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell2.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/stream10.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream9.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream1.jpg\", \"label\": \"stream\"}]",
       "#ai_model": "demo-tidal-cnn (fake predictions)",
       "#demo_true_label": "ring"
     }
@@ -234,31 +234,31 @@ export const DEMO_SUBJECTS = [
     "metadata": {
       "#ai_label": "onearm",
       "#ai_confidence": "0.82",
-      "#ai_probabilities": "{\"onearm\": 0.82, \"longtail\": 0.12, \"twoarm\": 0.04, \"stream\": 0.01, \"ring\": 0.0, \"shell\": 0.0}",
+      "#ai_probabilities": "{\"onearm\": 0.82, \"stream\": 0.13, \"twoarm\": 0.04, \"lens\": 0.01, \"ring\": 0.0, \"shell\": 0.0}",
       "#ai_saliency": "1",
-      "#ai_examples": "[{\"url\": \"demo/morphology/longtail4.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/longtail5.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/longtail1.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/onearm2.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm3.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/twoarm2.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/twoarm1.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/ring4.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring3.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring7.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/shell4.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell1.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell5.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/stream1.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream4.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream5.jpg\", \"label\": \"stream\"}]",
+      "#ai_examples": "[{\"url\": \"demo/morphology/onearm2.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm3.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/twoarm2.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/twoarm1.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/ring4.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring3.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring7.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/shell4.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell1.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell5.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/stream9.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream10.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream6.jpg\", \"label\": \"stream\"}]",
       "#ai_model": "demo-tidal-cnn (fake predictions)",
       "#demo_true_label": "onearm"
     }
   },
   {
-    "id": "demo-longtail5",
+    "id": "demo-stream10",
     "locations": [
       {
-        "image/jpeg": "demo/morphology/longtail5.jpg"
+        "image/jpeg": "demo/morphology/stream10.jpg"
       },
       {
-        "image/png": "demo/morphology/longtail5-saliency.png"
+        "image/png": "demo/morphology/stream10-saliency.png"
       }
     ],
     "metadata": {
-      "#ai_label": "longtail",
-      "#ai_confidence": "0.67",
-      "#ai_probabilities": "{\"longtail\": 0.67, \"onearm\": 0.19, \"ring\": 0.06, \"stream\": 0.04, \"twoarm\": 0.02, \"shell\": 0.01}",
+      "#ai_label": "stream",
+      "#ai_confidence": "0.71",
+      "#ai_probabilities": "{\"stream\": 0.71, \"onearm\": 0.19, \"ring\": 0.06, \"twoarm\": 0.02, \"shell\": 0.01, \"lens\": 0.01}",
       "#ai_saliency": "1",
-      "#ai_examples": "[{\"url\": \"demo/morphology/longtail4.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/longtail2.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/longtail1.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/onearm1.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm2.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm3.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/twoarm2.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/twoarm1.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/ring6.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring1.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring7.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/shell4.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell1.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell5.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/stream2.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream1.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream5.jpg\", \"label\": \"stream\"}]",
+      "#ai_examples": "[{\"url\": \"demo/morphology/onearm1.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm2.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm3.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/twoarm2.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/twoarm1.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/ring6.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring1.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring7.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/shell4.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell1.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell5.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/stream9.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream7.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream2.jpg\", \"label\": \"stream\"}]",
       "#ai_model": "demo-tidal-cnn (fake predictions)",
-      "#demo_true_label": "longtail"
+      "#demo_true_label": "stream"
     }
   },
   {
@@ -274,9 +274,9 @@ export const DEMO_SUBJECTS = [
     "metadata": {
       "#ai_label": "shell",
       "#ai_confidence": "0.58",
-      "#ai_probabilities": "{\"shell\": 0.58, \"ring\": 0.26, \"longtail\": 0.05, \"onearm\": 0.04, \"twoarm\": 0.04, \"stream\": 0.03}",
+      "#ai_probabilities": "{\"shell\": 0.58, \"ring\": 0.26, \"stream\": 0.08, \"onearm\": 0.04, \"twoarm\": 0.04, \"lens\": 0.0}",
       "#ai_saliency": "1",
-      "#ai_examples": "[{\"url\": \"demo/morphology/longtail4.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/longtail5.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/longtail2.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/onearm1.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm2.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm3.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/twoarm2.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/twoarm1.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/ring7.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring3.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring6.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/shell4.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell1.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell2.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/stream1.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream5.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream4.jpg\", \"label\": \"stream\"}]",
+      "#ai_examples": "[{\"url\": \"demo/morphology/onearm1.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm2.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm3.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/twoarm2.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/twoarm1.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/ring7.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring3.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring6.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/shell4.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell1.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell2.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/stream9.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream7.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream10.jpg\", \"label\": \"stream\"}]",
       "#ai_model": "demo-tidal-cnn (fake predictions)",
       "#demo_true_label": "ring"
     }
@@ -293,10 +293,10 @@ export const DEMO_SUBJECTS = [
     ],
     "metadata": {
       "#ai_label": "stream",
-      "#ai_confidence": "0.69",
-      "#ai_probabilities": "{\"stream\": 0.69, \"longtail\": 0.21, \"onearm\": 0.05, \"shell\": 0.03, \"twoarm\": 0.02, \"ring\": 0.0}",
+      "#ai_confidence": "0.9",
+      "#ai_probabilities": "{\"stream\": 0.9, \"onearm\": 0.05, \"shell\": 0.03, \"twoarm\": 0.02, \"ring\": 0.0, \"lens\": 0.0}",
       "#ai_saliency": "1",
-      "#ai_examples": "[{\"url\": \"demo/morphology/longtail4.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/longtail5.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/longtail1.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/onearm3.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm2.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm1.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/twoarm2.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/twoarm1.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/ring6.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring1.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring4.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/shell1.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell5.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell4.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/stream4.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream5.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream2.jpg\", \"label\": \"stream\"}]",
+      "#ai_examples": "[{\"url\": \"demo/morphology/onearm3.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm2.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm1.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/twoarm2.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/twoarm1.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/ring6.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring1.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring4.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/shell1.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell5.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell4.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/stream9.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream10.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream11.jpg\", \"label\": \"stream\"}]",
       "#ai_model": "demo-tidal-cnn (fake predictions)",
       "#demo_true_label": "stream"
     }
@@ -314,9 +314,9 @@ export const DEMO_SUBJECTS = [
     "metadata": {
       "#ai_label": "ring",
       "#ai_confidence": "0.83",
-      "#ai_probabilities": "{\"ring\": 0.83, \"shell\": 0.14, \"longtail\": 0.01, \"twoarm\": 0.01, \"stream\": 0.01, \"onearm\": 0.0}",
+      "#ai_probabilities": "{\"ring\": 0.83, \"shell\": 0.14, \"stream\": 0.02, \"twoarm\": 0.01, \"onearm\": 0.0, \"lens\": 0.0}",
       "#ai_saliency": "1",
-      "#ai_examples": "[{\"url\": \"demo/morphology/longtail5.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/longtail4.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/longtail6.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/onearm2.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm1.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm3.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/twoarm2.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/twoarm1.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/ring1.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring7.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring3.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/shell2.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell1.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell5.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/stream1.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream2.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream4.jpg\", \"label\": \"stream\"}]",
+      "#ai_examples": "[{\"url\": \"demo/morphology/onearm2.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm1.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm3.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/twoarm2.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/twoarm1.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/ring1.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring7.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring3.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/shell2.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell1.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell5.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/stream10.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream9.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream1.jpg\", \"label\": \"stream\"}]",
       "#ai_model": "demo-tidal-cnn (fake predictions)",
       "#demo_true_label": "ring"
     }
@@ -332,53 +332,53 @@ export const DEMO_SUBJECTS = [
       }
     ],
     "metadata": {
-      "#ai_label": "longtail",
-      "#ai_confidence": "0.54",
-      "#ai_probabilities": "{\"longtail\": 0.54, \"onearm\": 0.3, \"ring\": 0.06, \"shell\": 0.04, \"twoarm\": 0.03, \"stream\": 0.03}",
+      "#ai_label": "stream",
+      "#ai_confidence": "0.57",
+      "#ai_probabilities": "{\"stream\": 0.57, \"onearm\": 0.3, \"ring\": 0.06, \"shell\": 0.04, \"twoarm\": 0.03, \"lens\": 0.0}",
       "#ai_saliency": "1",
-      "#ai_examples": "[{\"url\": \"demo/morphology/longtail5.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/longtail4.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/longtail1.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/onearm1.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm3.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/twoarm2.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/twoarm1.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/ring3.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring7.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring1.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/shell4.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell1.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell2.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/stream1.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream4.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream5.jpg\", \"label\": \"stream\"}]",
+      "#ai_examples": "[{\"url\": \"demo/morphology/onearm1.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm3.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/twoarm2.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/twoarm1.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/ring3.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring7.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring1.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/shell4.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell1.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell2.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/stream10.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream6.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream1.jpg\", \"label\": \"stream\"}]",
       "#ai_model": "demo-tidal-cnn (fake predictions)",
       "#demo_true_label": "onearm"
     }
   },
   {
-    "id": "demo-longtail3",
+    "id": "demo-stream8",
     "locations": [
       {
-        "image/jpeg": "demo/morphology/longtail3.jpg"
+        "image/jpeg": "demo/morphology/stream8.jpg"
       },
       {
-        "image/png": "demo/morphology/longtail3-saliency.png"
+        "image/png": "demo/morphology/stream8-saliency.png"
       }
     ],
     "metadata": {
       "#ai_label": "onearm",
       "#ai_confidence": "0.5",
-      "#ai_probabilities": "{\"onearm\": 0.5, \"longtail\": 0.38, \"stream\": 0.06, \"shell\": 0.04, \"twoarm\": 0.01, \"ring\": 0.01}",
+      "#ai_probabilities": "{\"onearm\": 0.5, \"stream\": 0.44, \"shell\": 0.04, \"twoarm\": 0.01, \"ring\": 0.01, \"lens\": 0.0}",
       "#ai_saliency": "1",
-      "#ai_examples": "[{\"url\": \"demo/morphology/longtail1.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/longtail4.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/longtail2.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/onearm3.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm1.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm2.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/twoarm1.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/twoarm2.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/ring5.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring1.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring7.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/shell5.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell4.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell1.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/stream2.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream1.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream4.jpg\", \"label\": \"stream\"}]",
+      "#ai_examples": "[{\"url\": \"demo/morphology/onearm3.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm1.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm2.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/twoarm1.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/twoarm2.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/ring5.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring1.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring7.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/shell5.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell4.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell1.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/stream6.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream9.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream2.jpg\", \"label\": \"stream\"}]",
       "#ai_model": "demo-tidal-cnn (fake predictions)",
-      "#demo_true_label": "longtail"
+      "#demo_true_label": "stream"
     }
   },
   {
-    "id": "demo-longtail1",
+    "id": "demo-stream6",
     "locations": [
       {
-        "image/jpeg": "demo/morphology/longtail1.jpg"
+        "image/jpeg": "demo/morphology/stream6.jpg"
       },
       {
-        "image/png": "demo/morphology/longtail1-saliency.png"
+        "image/png": "demo/morphology/stream6-saliency.png"
       }
     ],
     "metadata": {
-      "#ai_label": "longtail",
-      "#ai_confidence": "0.72",
-      "#ai_probabilities": "{\"longtail\": 0.72, \"onearm\": 0.16, \"twoarm\": 0.05, \"shell\": 0.04, \"stream\": 0.03, \"ring\": 0.01}",
+      "#ai_label": "stream",
+      "#ai_confidence": "0.75",
+      "#ai_probabilities": "{\"stream\": 0.75, \"onearm\": 0.16, \"twoarm\": 0.05, \"shell\": 0.04, \"ring\": 0.01, \"lens\": 0.0}",
       "#ai_saliency": "1",
-      "#ai_examples": "[{\"url\": \"demo/morphology/longtail3.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/longtail4.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/longtail5.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/onearm1.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm3.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm2.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/twoarm1.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/twoarm2.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/ring1.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring5.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring7.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/shell5.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell1.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell4.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/stream2.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream1.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream4.jpg\", \"label\": \"stream\"}]",
+      "#ai_examples": "[{\"url\": \"demo/morphology/onearm1.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm3.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm2.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/twoarm1.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/twoarm2.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/ring1.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring5.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring7.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/shell5.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell1.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell4.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/stream8.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream9.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream10.jpg\", \"label\": \"stream\"}]",
       "#ai_model": "demo-tidal-cnn (fake predictions)",
-      "#demo_true_label": "longtail"
+      "#demo_true_label": "stream"
     }
   },
   {
@@ -393,10 +393,10 @@ export const DEMO_SUBJECTS = [
     ],
     "metadata": {
       "#ai_label": "stream",
-      "#ai_confidence": "0.84",
-      "#ai_probabilities": "{\"stream\": 0.84, \"longtail\": 0.09, \"onearm\": 0.02, \"twoarm\": 0.02, \"ring\": 0.02, \"shell\": 0.02}",
+      "#ai_confidence": "0.93",
+      "#ai_probabilities": "{\"stream\": 0.93, \"onearm\": 0.02, \"twoarm\": 0.02, \"ring\": 0.02, \"shell\": 0.02, \"lens\": 0.0}",
       "#ai_saliency": "1",
-      "#ai_examples": "[{\"url\": \"demo/morphology/longtail4.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/longtail5.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/longtail2.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/onearm3.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm1.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm2.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/twoarm2.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/twoarm1.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/ring6.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring1.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring5.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/shell3.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell5.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell4.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/stream4.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream5.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream2.jpg\", \"label\": \"stream\"}]",
+      "#ai_examples": "[{\"url\": \"demo/morphology/onearm3.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm1.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm2.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/twoarm2.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/twoarm1.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/ring6.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring1.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring5.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/shell3.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell5.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell4.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/stream4.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream5.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream9.jpg\", \"label\": \"stream\"}]",
       "#ai_model": "demo-tidal-cnn (fake predictions)",
       "#demo_true_label": "stream"
     }
@@ -414,31 +414,31 @@ export const DEMO_SUBJECTS = [
     "metadata": {
       "#ai_label": "ring",
       "#ai_confidence": "0.89",
-      "#ai_probabilities": "{\"ring\": 0.89, \"shell\": 0.09, \"onearm\": 0.01, \"stream\": 0.01, \"longtail\": 0.0, \"twoarm\": 0.0}",
+      "#ai_probabilities": "{\"ring\": 0.89, \"shell\": 0.09, \"onearm\": 0.01, \"stream\": 0.01, \"twoarm\": 0.0, \"lens\": 0.0}",
       "#ai_saliency": "1",
-      "#ai_examples": "[{\"url\": \"demo/morphology/longtail4.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/longtail1.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/longtail5.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/onearm2.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm3.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm1.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/twoarm2.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/twoarm1.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/ring7.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring1.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring3.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/shell2.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell4.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell1.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/stream4.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream1.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream5.jpg\", \"label\": \"stream\"}]",
+      "#ai_examples": "[{\"url\": \"demo/morphology/onearm2.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm3.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm1.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/twoarm2.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/twoarm1.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/ring7.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring1.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring3.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/shell2.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell4.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell1.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/stream6.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream9.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream4.jpg\", \"label\": \"stream\"}]",
       "#ai_model": "demo-tidal-cnn (fake predictions)",
       "#demo_true_label": "ring"
     }
   },
   {
-    "id": "demo-longtail4",
+    "id": "demo-stream9",
     "locations": [
       {
-        "image/jpeg": "demo/morphology/longtail4.jpg"
+        "image/jpeg": "demo/morphology/stream9.jpg"
       },
       {
-        "image/png": "demo/morphology/longtail4-saliency.png"
+        "image/png": "demo/morphology/stream9-saliency.png"
       }
     ],
     "metadata": {
-      "#ai_label": "longtail",
-      "#ai_confidence": "0.8",
-      "#ai_probabilities": "{\"longtail\": 0.8, \"onearm\": 0.13, \"twoarm\": 0.03, \"shell\": 0.03, \"stream\": 0.01, \"ring\": 0.0}",
+      "#ai_label": "stream",
+      "#ai_confidence": "0.81",
+      "#ai_probabilities": "{\"stream\": 0.81, \"onearm\": 0.13, \"twoarm\": 0.03, \"shell\": 0.03, \"ring\": 0.0, \"lens\": 0.0}",
       "#ai_saliency": "1",
-      "#ai_examples": "[{\"url\": \"demo/morphology/longtail5.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/longtail2.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/longtail1.jpg\", \"label\": \"longtail\"}, {\"url\": \"demo/morphology/onearm1.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm3.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm2.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/twoarm2.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/twoarm1.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/ring6.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring1.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring4.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/shell5.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell4.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell1.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/stream1.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream2.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream4.jpg\", \"label\": \"stream\"}]",
+      "#ai_examples": "[{\"url\": \"demo/morphology/onearm1.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm3.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/onearm2.jpg\", \"label\": \"onearm\"}, {\"url\": \"demo/morphology/twoarm2.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/twoarm1.jpg\", \"label\": \"twoarm\"}, {\"url\": \"demo/morphology/ring6.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring1.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/ring4.jpg\", \"label\": \"ring\"}, {\"url\": \"demo/morphology/shell5.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell4.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/shell1.jpg\", \"label\": \"shell\"}, {\"url\": \"demo/morphology/stream10.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream7.jpg\", \"label\": \"stream\"}, {\"url\": \"demo/morphology/stream6.jpg\", \"label\": \"stream\"}]",
       "#ai_model": "demo-tidal-cnn (fake predictions)",
-      "#demo_true_label": "longtail"
+      "#demo_true_label": "stream"
     }
   }
 ];

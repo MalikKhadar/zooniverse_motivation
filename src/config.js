@@ -8,12 +8,16 @@ export const CONFIG = {
   // Leave projectId empty to run against the bundled demo subjects.
   projectId: '',
   workflowId: '',
+  // The workflow holding the expert-labelled galaxies. The first classification
+  // of every session comes from here, without the AI. It needs the same task.
+  goldWorkflowId: '',
   environment: 'production', // 'production' | 'staging'
 
   subjectBatchSize: 10,
 
   // Register an OAuth application on Panoptes with this page's URL as the
-  // redirect URI and paste its client ID here. Empty = anonymous only.
+  // redirect URI and paste its client ID here. The study needs it, because only
+  // people who are signed in can take part.
   oauthClientId: '',
 
   // The workflow needs one single-answer question task whose answers are the
@@ -29,11 +33,15 @@ export const CONFIG = {
   //   'never'      – no explanation, accept/reject only (control condition)
   explanationMode: 'on-request',
 
-  // Questionnaires (definitions in src/surveys.js). Answers travel in
-  // classification metadata; `?surveys=off` disables both for a visit.
-  surveys: {
-    skepticism: true, // AI skepticism questions on a volunteer's first visit
-    checkInEvery: 5,  // needs check-in (autonomy, competence, relatedness) after every Nth classification; 0 = never
+  // The study (questionnaires are in src/surveys.js).
+  study: {
+    // The study server, e.g. 'https://host/study' (see server/).
+    // Without it, or without oauthClientId, nobody is asked to join the study.
+    serverUrl: '',
+    infoSheet: 'information-sheet.html',
+    infoSheetVersion: '1',  // stored with each participant's agreement; raise it when the sheet changes
+    sessionGapMinutes: 60,  // a longer gap than this starts a new session
+    checkInAfter: 3,        // needs and motivation questionnaires after this many classifications in a session
   },
 
   // Subject metadata keys holding the model output. A leading '#' hides a
@@ -52,12 +60,12 @@ export const CONFIG = {
   // single-colour SVG or transparent PNG, tinted to match the theme). Subjects
   // whose AI label is not listed here are skipped.
   classes: {
-    longtail: { name: 'Long tail', icon: 'assets/classes/longtail.png' },
     onearm: { name: 'One arm', icon: 'assets/classes/onearm.png' },
     twoarm: { name: 'Two arms', icon: 'assets/classes/twoarm.png' },
     ring: { name: 'Ring', icon: 'assets/classes/ring.png' },
     shell: { name: 'Shell', icon: 'assets/classes/shell.png' },
-    stream: { name: 'Stream', icon: 'assets/classes/stream.png' },
+    stream: { name: 'Stream', icon: 'assets/classes/stream.png' }, // includes long tails
+    lens: { name: 'Lens', icon: 'assets/classes/lens.svg' },
   },
 
   // Written to classification metadata so exports can tell this front end apart.

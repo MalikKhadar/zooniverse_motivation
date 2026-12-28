@@ -5,8 +5,9 @@ import { ReviewTracker, buildClassification, answerIndex } from '../src/classifi
 import { Auth, PanoptesClient } from '../src/panoptes.js';
 import { CONFIG, LABEL_NAMES, CLASS_LABELS } from '../src/config.js';
 import { DEMO_SUBJECTS } from '../src/demo.js';
-import { SKEPTICISM_SURVEY, NEEDS_SURVEY, scoreSurvey, isComplete } from '../src/surveys.js';
+import { AIAS4_SURVEY, NEEDS_SURVEY, SIMS_SURVEY, followUpSurvey, scoreSurvey, isComplete } from '../src/surveys.js';
 import { Participant } from '../src/participant.js';
+import { StudyLog } from '../src/study-log.js';
 
 const KEYS = CONFIG.metadataKeys;
 
@@ -88,8 +89,8 @@ test('every demo subject is reviewable with a full explanation', () => {
     const p = parsePrediction(s, KEYS, LABEL_NAMES);
     assert.ok(p, s.id);
     assert.deepEqual(p.explanationParts, ['saliency', 'probabilities', 'examples'], s.id);
-    // Every class can be drilled into.
-    assert.deepEqual(Object.keys(p.examplesByLabel).sort(), [...CLASS_LABELS].sort(), s.id);
+    // Every class can be drilled into, except Lens: the demo has no lens images.
+    assert.deepEqual(Object.keys(p.examplesByLabel).sort(), CLASS_LABELS.filter(label => label !== 'lens').sort(), s.id);
     assert.ok(subjectImage(s, p).endsWith('.jpg'), s.id);
   }
 });
@@ -155,8 +156,8 @@ test("'never' mode reports no explanation available", () => {
 });
 
 test('annotation values are the index of the chosen class', () => {
-  assert.equal(answerIndex('ring', ['longtail', 'ring', 'shell']), 1);
-  assert.throws(() => answerIndex('blob', ['longtail', 'ring']), /blob/);
+  assert.equal(answerIndex('ring', ['stream', 'ring', 'shell']), 1);
+  assert.throws(() => answerIndex('blob', ['stream', 'ring']), /blob/);
   assert.deepEqual(CLASS_LABELS, Object.keys(CONFIG.classes));
 });
 
@@ -200,6 +201,17 @@ test('Auth consumes an implicit-grant redirect and scrubs the URL', () => {
   assert.equal(new Auth({ storageKey: 'k', storage }).token, 'abc', 'restored from storage');
 });
 
+test('Auth restores the URL parameters after a sign-in redirect', () => {
+  const auth = new Auth({ storageKey: 'k', storage: memoryStorage() });
+  const replaced = [];
+  const history = { replaceState: (_, __, url) => replaced.push(url) };
+  auth.rememberSearch('?project=1&workflow=2&reset');
+  auth.restoreSearch({ hash: '', pathname: '/app/', search: '' }, history);
+  assert.deepEqual(replaced, [], 'only acts on a sign-in redirect');
+  auth.restoreSearch({ hash: '#access_token=abc', pathname: '/app/', search: '' }, history);
+  assert.deepEqual(replaced, ['/app/?project=1&workflow=2#access_token=abc']);
+});
+
 test('Auth reports an error redirect', () => {
   const auth = new Auth({ storageKey: 'k', storage: memoryStorage() });
   const err = auth.consumeRedirect(
@@ -225,11 +237,42 @@ test('PanoptesClient sends the bearer token and surfaces API errors', async () =
 
 const answerAll = (survey, value) => Object.fromEntries(survey.items.map(i => [i.id, value]));
 
-test('skepticism score flips the reverse-keyed trust items', () => {
-  // Fully skeptical: strongly agree with distrust, strongly disagree with trust.
-  const responses = Object.fromEntries(SKEPTICISM_SURVEY.items.map(i => [i.id, i.reverse ? 1 : 7]));
-  assert.deepEqual(scoreSurvey(SKEPTICISM_SURVEY, responses), { skepticism: 7 });
-  assert.deepEqual(scoreSurvey(SKEPTICISM_SURVEY, answerAll(SKEPTICISM_SURVEY, 4)), { skepticism: 4 });
+test('AIAS-4 has four items on a 10-point scale', () => {
+  assert.equal(AIAS4_SURVEY.items.length, 4);
+  assert.deepEqual(scoreSurvey(AIAS4_SURVEY, { life: 10, work: 9, future_use: 8, humanity: 1 }), { attitude: 7 });
+});
+
+test('SIMS has four items for each kind of motivation', () => {
+  const responses = Object.fromEntries(SIMS_SURVEY.items.map((item, i) => [item.id, (i % 4) + 1]));
+  assert.equal(SIMS_SURVEY.items.length, 16);
+  assert.deepEqual(scoreSurvey(SIMS_SURVEY, responses), { intrinsic: 1, identified: 2, external: 3, amotivation: 4 });
+});
+
+test('reverse-keyed items are flipped', () => {
+  const survey = { id: 's', scale: { min: 1, max: 7 }, items: [
+    { id: 'a', subscale: 'x' }, { id: 'b', subscale: 'x', reverse: true },
+  ] };
+  assert.deepEqual(scoreSurvey(survey, { a: 7, b: 1 }), { x: 7 });
+});
+
+test('follow-ups cover only the kinds of explanation viewed', () => {
+  const t = new ReviewTracker({
+    prediction: { label: 'ring', explanationParts: ['saliency', 'examples'] }, explanationMode: 'on-request',
+  });
+  assert.deepEqual(t.explanationTypesViewed(), []);
+  t.openExplanation();
+  assert.deepEqual(t.explanationTypesViewed(), ['saliency']);
+  t.openExamples('shell');
+  assert.deepEqual(t.explanationTypesViewed(), ['saliency', 'examples_counterfactual']);
+  assert.deepEqual(followUpSurvey(t.explanationTypesViewed()).items.map(i => i.id), ['saliency', 'examples_counterfactual']);
+});
+
+test('without a prediction the decision is unassisted', () => {
+  const t = new ReviewTracker({ prediction: null, explanationMode: 'always' });
+  assert.equal(t.explanationAvailable, false);
+  const review = t.finish('ring');
+  assert.equal(review.decision, 'unassisted');
+  assert.equal(review.ai_label, null);
 });
 
 test('needs check-in scores each item as its own need', () => {
@@ -247,29 +290,109 @@ test('incomplete or out-of-range answers are rejected', () => {
   assert.throws(() => scoreSurvey(NEEDS_SURVEY, { ...answerAll(NEEDS_SURVEY, 4), autonomy: 9 }), /autonomy/);
 });
 
-test('participant persists and schedules the check-in every Nth classification', () => {
+test('a gap of more than 60 minutes starts a new session', () => {
+  let now = 0;
+  const storage = memoryStorage();
+  const make = () => new Participant({ storageKey: 'p', storage, clock: () => now });
+  const p = make();
+  const at = () => { const { number, position } = p.nextPlace(); return [number, position]; };
+  assert.deepEqual(at(), [1, 1]);
+  p.recordClassification();
+  now += 60 * 60_000; // exactly 60 minutes is still the same session
+  assert.deepEqual(at(), [1, 2]);
+  p.recordClassification();
+  now += 60 * 60_000 + 1;
+  assert.deepEqual(at(), [2, 1]);
+
+  make().recordClassification(); // in another tab
+  assert.deepEqual(at(), [2, 2]);
+  assert.equal(p.classificationCount, 3);
+});
+
+test('leaving the study forgets the answers but keeps the session', () => {
   const storage = memoryStorage();
   const p = new Participant({ storageKey: 'p', storage });
-  assert.ok(p.id);
-  const due = [];
-  for (let n = 1; n <= 10; n += 1) {
-    due.push(p.checkInDueOnNext(5));
-    p.recordClassification({ withCheckIn: p.checkInDueOnNext(5) });
-  }
-  assert.deepEqual(due, [false, false, false, false, true, false, false, false, false, true]);
-  assert.equal(p.data.checkInCount, 2);
-  assert.equal(p.checkInDueOnNext(0), false, '0 disables the check-in');
-
-  p.setSkepticism({ scores: { skepticism: 5 } });
+  p.enrol('1');
+  assert.equal(p.enrolled, false, 'not before there is a pseudonym');
+  p.sync({ participant: 'pseudonym-1', status: null });
+  assert.equal(p.enrolled, true);
+  p.setIntake('aias4');
+  p.recordClassification();
+  assert.equal(p.data.consent.info_sheet_version, '1');
+  assert.equal(p.progress(p.nextPlace()).session.position, 2);
+  p.leave('withdrawn');
   const again = new Participant({ storageKey: 'p', storage });
-  assert.equal(again.id, p.id);
-  assert.equal(again.classificationCount, 10);
-  assert.equal(again.metadata().classification_number, 11);
-  assert.deepEqual(again.metadata().skepticism, { scores: { skepticism: 5 } });
+  assert.equal(again.enrolled, false);
+  assert.equal(again.status, 'withdrawn');
+  assert.deepEqual(again.intake, {});
+  assert.equal(again.nextPlace().position, 2);
+});
 
-  again.reset();
-  assert.notEqual(again.id, p.id);
-  assert.equal(again.skepticism, null);
+test('an account takes over answers given before sign-in, but keeps its own', () => {
+  const storage = memoryStorage();
+  const before = new Participant({ storageKey: 'p', storage });
+  before.enrol('1');
+  before.recordClassification();
+  const account = new Participant({ storageKey: 'p:77', storage });
+  account.adopt(before);
+  assert.equal(account.status, 'enrolled');
+  assert.equal(account.nextPlace().position, 1, 'signed-out classifications are not part of the study');
+  assert.equal(before.status, null);
+
+  before.leave('declined');
+  account.adopt(before);
+  assert.equal(account.status, 'enrolled');
+});
+
+test('a participant carries on from another browser', () => {
+  const now = Date.parse('2026-12-25T11:30:00Z');
+  const p = new Participant({ storageKey: 'p', storage: memoryStorage(), clock: () => now });
+  const state = {
+    participant: 'pseudonym-1', status: 'enrolled', consent: { info_sheet_version: '1' }, intake: ['aias4'],
+    last: {
+      at: '2026-12-25T11:00:00.000Z', classification_number: 9,
+      session: { number: 4, position: 2, started_at: '2026-12-25T10:50:00.000Z' },
+    },
+  };
+  p.sync(state);
+  assert.deepEqual([p.id, p.enrolled, p.classificationCount], ['pseudonym-1', true, 9]);
+  assert.deepEqual(p.intake, { aias4: true });
+  assert.deepEqual([p.nextPlace().number, p.nextPlace().position], [4, 3]);
+
+  // What this browser knows is newer: the server hasn't had the latest yet.
+  p.recordClassification();
+  p.sync(state);
+  assert.deepEqual([p.classificationCount, p.nextPlace().position], [10, 4]);
+
+  p.sync({ ...state, status: 'withdrawn' });
+  assert.deepEqual([p.enrolled, p.status], [false, 'withdrawn']);
+});
+
+test('study records wait in the browser until the server confirms them', async () => {
+  const storage = memoryStorage();
+  let status = 0; // unreachable
+  const received = [];
+  const fetchImpl = async (_, { body }) => {
+    if (!status) throw new TypeError('Failed to fetch');
+    const record = JSON.parse(body);
+    if (status === 201) received.push(record);
+    return { ok: status === 201, status };
+  };
+  const make = () => new StudyLog({ serverUrl: 'https://s', storageKey: 'o', storage, fetchImpl });
+  const log = make();
+  log.add('consent', 'person-0001', { a: 1 });
+  log.add('intake', 'person-0001');
+  await log.flush();
+  status = 500;
+  await log.flush();
+  assert.equal(log.pending.length, 2);
+
+  status = 201;
+  const later = make(); // after a reload
+  await later.flush();
+  assert.deepEqual(received.map(r => r.type), ['consent', 'intake']);
+  assert.deepEqual(received[0].data, { a: 1 });
+  assert.equal(later.pending.length, 0);
 });
 
 test('participant works without storage', () => {

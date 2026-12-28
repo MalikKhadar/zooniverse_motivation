@@ -2,9 +2,11 @@ import { isComplete, scoreSurvey } from './surveys.js';
 
 /**
  * Renders a Likert questionnaire into `container` and resolves with the
- * answers once every item is answered and the form is submitted.
+ * answers once every item is answered and the form is submitted, or with null
+ * if `signal` aborts first (the volunteer left the study).
  */
-export function runSurvey(container, survey, { clock = () => Date.now() } = {}) {
+export function runSurvey(container, survey, { clock = () => Date.now(), signal } = {}) {
+  if (signal?.aborted) return Promise.resolve(null);
   const startedAt = clock();
   const { min, max, anchors } = survey.scale;
   const responses = {};
@@ -36,6 +38,7 @@ export function runSurvey(container, survey, { clock = () => Date.now() } = {}) 
 
     const options = document.createElement('div');
     options.className = 'likert-options';
+    options.style.setProperty('--points', String(max - min + 1));
     for (let v = min; v <= max; v += 1) {
       const label = document.createElement('label');
       const input = document.createElement('input');
@@ -92,6 +95,7 @@ export function runSurvey(container, survey, { clock = () => Date.now() } = {}) 
   heading.focus();
 
   return new Promise((resolve) => {
+    signal?.addEventListener('abort', () => resolve(null), { once: true });
     form.addEventListener('submit', (event) => {
       event.preventDefault();
       if (!isComplete(survey, responses)) return;

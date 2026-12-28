@@ -9,7 +9,7 @@ import { CONFIG } from './config.js';
 export const DEMO_PROJECT = {
   id: 'demo',
   slug: null,
-  display_name: 'Tidal features (demo)',
+  display_name: 'Galaxy features (demo)',
 };
 
 export const DEMO_WORKFLOW = {
@@ -18,7 +18,7 @@ export const DEMO_WORKFLOW = {
   tasks: {
     T0: {
       type: 'single',
-      question: 'Which tidal feature does this galaxy show?',
+      question: 'Which feature does this galaxy show?',
       answers: Object.values(CONFIG.classes).map(({ name }) => ({ label: name })),
     },
   },

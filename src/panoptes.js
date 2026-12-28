@@ -104,6 +104,7 @@ export class Auth {
     this.token = null;
     this.expiresAt = 0;
     this.login = null;
+    this.userId = null;
     this.restore();
   }
 
@@ -111,7 +112,7 @@ export class Auth {
     try {
       const saved = JSON.parse(this.storage.getItem(this.storageKey) || 'null');
       if (saved?.token && saved.expiresAt > Date.now()) {
-        Object.assign(this, { token: saved.token, expiresAt: saved.expiresAt, login: saved.login || null });
+        Object.assign(this, { token: saved.token, expiresAt: saved.expiresAt, login: saved.login || null, userId: saved.userId || null });
       } else {
         this.storage.removeItem(this.storageKey);
       }
@@ -123,7 +124,7 @@ export class Auth {
   persist() {
     try {
       this.storage.setItem(this.storageKey, JSON.stringify({
-        token: this.token, expiresAt: this.expiresAt, login: this.login,
+        token: this.token, expiresAt: this.expiresAt, login: this.login, userId: this.userId,
       }));
     } catch (_) {}
   }
@@ -149,8 +150,40 @@ export class Auth {
     return null;
   }
 
-  setLogin(login) {
-    this.login = login;
+  get expired() {
+    return Boolean(this.token) && this.expiresAt <= Date.now();
+  }
+
+  /**
+   * The redirect URI must match the registered one exactly, so it can't carry
+   * the page's URL parameters. Keep them here until the volunteer comes back.
+   */
+  rememberSearch(search) {
+    const params = new URLSearchParams(search);
+    params.delete('reset'); // would wipe the participant on return
+    try { this.storage.setItem(`${this.storageKey}:search`, params.toString()); } catch (_) {}
+  }
+
+  /** Puts the remembered URL parameters back; call before reading them. */
+  restoreSearch(location = window.location, history = window.history) {
+    if (!/[#&](access_token|error)=/.test(location.hash || '')) return;
+    try {
+      const key = `${this.storageKey}:search`;
+      const saved = this.storage.getItem(key);
+      this.storage.removeItem(key);
+      if (saved && !location.search) {
+        history.replaceState(null, '', `${location.pathname}?${saved}${location.hash}`);
+      }
+    } catch (_) {}
+  }
+
+  get signedIn() {
+    return Boolean(this.token && this.userId) && !this.expired;
+  }
+
+  setUser({ id, login }) {
+    this.userId = String(id);
+    this.login = login || null;
     this.persist();
   }
 
@@ -158,6 +191,7 @@ export class Auth {
     this.token = null;
     this.expiresAt = 0;
     this.login = null;
+    this.userId = null;
     try { this.storage.removeItem(this.storageKey); } catch (_) {}
   }
 }

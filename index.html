@@ -16,12 +16,13 @@
     </div>
     <div class="header-right">
       <span class="stats" id="stats" aria-live="polite"></span>
+      <button class="link-button" id="leave-button" type="button" hidden>Leave the study</button>
       <button class="link-button" id="auth-button" type="button" hidden>Sign in</button>
     </div>
   </header>
 
   <div class="banner banner-info" id="demo-banner" hidden>
-    <strong>Demo mode.</strong> Example images with made-up AI predictions. Nothing is sent to Zooniverse.
+    <strong>Demo mode.</strong> Example images with made-up AI predictions. The study isn't open yet, and nothing you enter is sent anywhere.
     Add <code>?project=ID&amp;workflow=ID</code> to the URL, or set them in <code>src/config.js</code>.
   </div>
   <div class="banner banner-warning" id="warning-banner" role="status" hidden></div>
@@ -41,7 +42,7 @@
       <p>There are no more subjects to review in this workflow right now. Thank you!</p>
     </div>
 
-    <section class="survey-container" id="state-survey" aria-label="Questionnaire" hidden></section>
+    <section class="survey-container" id="state-survey" aria-label="Study" hidden></section>
 
     <div class="review" id="state-review" hidden>
       <section class="viewer" aria-label="Subject">
@@ -61,12 +62,15 @@
         </div>
         <p class="subject-meta">
           <span>Subject <span id="subject-id"></span></span>
-          <a id="talk-link" target="_blank" rel="noopener noreferrer" hidden>Discuss on Talk</a>
         </p>
       </section>
 
       <section class="panel" aria-label="AI suggestion">
-        <div class="suggestion">
+        <div class="suggestion" id="unassisted-note" hidden>
+          <p class="eyebrow">Your turn first</p>
+          <p>The first galaxy of each session is yours to classify without the AI.</p>
+        </div>
+        <div class="suggestion" id="suggestion">
           <p class="eyebrow">The AI thinks this is</p>
           <p class="ai-label" id="ai-label"></p>
           <div class="confidence" id="confidence">
@@ -83,6 +87,7 @@
         <button class="submit-button agree" id="submit-button" type="button">
           <span id="submit-button-text">Agree with the AI</span> <kbd>Enter</kbd>
         </button>
+        <button class="secondary-button talk-button" id="talk-button" type="button" hidden>Done &amp; Talk</button>
 
         <button class="explain-button" id="explain-button" type="button"
           aria-expanded="false" aria-controls="explanation" hidden>
@@ -107,15 +112,28 @@
     </div>
 
     <details class="payload-preview" id="payload-preview" hidden>
-      <summary>Last classification payload</summary>
+      <summary>What was sent for the last classification</summary>
       <pre id="payload-json"></pre>
     </details>
   </main>
 
   <footer class="app-footer">
     Built on the <a href="https://www.zooniverse.org" target="_blank" rel="noopener noreferrer">Zooniverse</a> Panoptes API ·
-    <a id="privacy-link" target="_blank" rel="noopener noreferrer">Privacy</a>
+    <a id="privacy-link" target="_blank" rel="noopener noreferrer">Privacy</a> ·
+    <a href="information-sheet.html" target="_blank" rel="noopener">Study information</a>
   </footer>
+
+  <dialog class="leave-dialog" id="leave-dialog" aria-labelledby="leave-title">
+    <form method="dialog">
+      <h2 id="leave-title">Leave the study?</h2>
+      <p>You can keep classifying galaxies with the AI. We won't ask you any more questions about yourself,
+        and you won't be able to rejoin.</p>
+      <div class="dialog-buttons">
+        <button class="secondary-button" value="stay" autofocus>Stay in the study</button>
+        <button class="primary-button" value="leave" id="leave-confirm">Leave the study</button>
+      </div>
+    </form>
+  </dialog>
 
   <script type="module" src="src/app.js"></script>
 </body>

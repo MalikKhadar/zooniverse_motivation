@@ -1,4 +1,4 @@
 image,saliency,label,confidence,probabilities,examples,model,object_id
-../demo/morphology/ring1.jpg,../demo/morphology/ring1-saliency.png,ring,0.88,"{""ring"": 0.88, ""shell"": 0.07, ""onearm"": 0.03, ""twoarm"": 0.01, ""longtail"": 0.01, ""stream"": 0.0}","[{""url"": ""https://example.org/training/ring-12.jpg"", ""label"": ""ring""}, {""url"": ""https://example.org/training/shell-3.jpg"", ""label"": ""shell""}]",tidal-cnn-v1,OBJ-001
-../demo/morphology/shell2.jpg,../demo/morphology/shell2-saliency.png,ring,51%,"{""ring"": 0.51, ""shell"": 0.36, ""onearm"": 0.06, ""twoarm"": 0.04, ""longtail"": 0.02, ""stream"": 0.01}",,tidal-cnn-v1,OBJ-002
+../demo/morphology/ring1.jpg,../demo/morphology/ring1-saliency.png,ring,0.88,"{""ring"": 0.88, ""shell"": 0.07, ""onearm"": 0.03, ""twoarm"": 0.01, ""stream"": 0.01, ""lens"": 0.0}","[{""url"": ""https://example.org/training/ring-12.jpg"", ""label"": ""ring""}, {""url"": ""https://example.org/training/shell-3.jpg"", ""label"": ""shell""}]",tidal-cnn-v1,OBJ-001
+../demo/morphology/shell2.jpg,../demo/morphology/shell2-saliency.png,ring,51%,"{""ring"": 0.51, ""shell"": 0.36, ""onearm"": 0.06, ""twoarm"": 0.04, ""stream"": 0.02, ""lens"": 0.01}",,tidal-cnn-v1,OBJ-002
 ../demo/morphology/stream4.jpg,,stream,,,,,OBJ-003

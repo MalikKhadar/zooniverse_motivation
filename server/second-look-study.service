@@ -1,0 +1,18 @@
+[Unit]
+Description=Second Look study records
+After=network.target
+
+[Service]
+DynamicUser=yes
+StateDirectory=second-look
+UMask=0077
+WorkingDirectory=/opt/second-look
+Environment=STUDY_DB=/var/lib/second-look/study.db
+# Holds STUDY_SECRET. Only root can read it.
+EnvironmentFile=/etc/second-look-study.env
+Environment=STUDY_ORIGINS=https://malikkhadar.github.io
+ExecStart=/opt/second-look/venv/bin/gunicorn --workers 2 --threads 4 --bind 127.0.0.1:8001 study_server:application
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

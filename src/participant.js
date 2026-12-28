@@ -1,28 +1,43 @@
 /**
- * What this browser remembers about the volunteer between visits: an
- * anonymous participant ID (so survey answers and classifications can be
- * linked even when nobody signs in), their questionnaire answers, and how many
- * subjects they have classified. Storage failures (private windows, blocked
- * site data) fall back to memory for the current visit.
+ * What this browser remembers about a volunteer between visits: whether they
+ * are in the study, which intake questionnaires they answered, and where they
+ * are in the current session. For people in the study, the study server knows
+ * this too, so they can carry on in another browser (see `sync`). Storage failures (private windows, blocked site data) fall back to
+ * memory for the current visit.
+ *
+ * A session is a run of classifications with no more than `sessionGapMs`
+ * between one and the next.
  */
 
-function randomId() {
+export function randomId() {
   if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
   return 'p-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
 }
 
+const blank = () => ({
+  id: null, // the pseudonym, from the study server
+  // null (not asked yet) | 'enrolled' | 'declined' | 'ineligible' | 'withdrawn'
+  status: null,
+  consent: null,
+  consentSent: false,
+  intake: {}, // questionnaire ID → true once answered
+  classificationCount: 0,
+  session: null, // { number, position, startedAt, lastAt }
+});
+
 export class Participant {
-  constructor({ storageKey, storage }) {
+  constructor({ storageKey, storage, sessionGapMs = 60 * 60 * 1000, clock = () => Date.now() }) {
     this.storageKey = storageKey;
     this.storage = storage;
-    this.data = this.load() || { id: randomId(), skepticism: null, classificationCount: 0, checkInCount: 0 };
-    this.save();
+    this.sessionGapMs = sessionGapMs;
+    this.clock = clock;
+    this.data = this.load() || blank();
   }
 
   load() {
     try {
       const saved = JSON.parse(this.storage?.getItem(this.storageKey) || 'null');
-      return saved?.id ? { checkInCount: 0, ...saved } : null;
+      return saved ? { ...blank(), ...saved } : null;
     } catch (_) {
       return null;
     }
@@ -34,36 +49,102 @@ export class Participant {
 
   reset() {
     try { this.storage?.removeItem(this.storageKey); } catch (_) {}
-    this.data = { id: randomId(), skepticism: null, classificationCount: 0, checkInCount: 0 };
+    this.data = blank();
+  }
+
+  /** Takes over answers given before signing in, unless this account has its own. */
+  adopt(other) {
+    if (this.data.status || !other.data.status) return;
+    this.data = other.data;
+    if (this.data.status === 'enrolled') {
+      // What they classified signed out wasn't part of the study.
+      this.data.session = null;
+      this.data.classificationCount = 0;
+    }
     this.save();
+    other.reset();
   }
 
   get id() { return this.data.id; }
-  get skepticism() { return this.data.skepticism; }
+  get status() { return this.data.status; }
+  /** Agreed to take part, and has a pseudonym to record answers under. */
+  get enrolled() { return this.data.status === 'enrolled' && Boolean(this.data.id); }
+  get intake() { return this.data.intake; }
   get classificationCount() { return this.data.classificationCount; }
 
-  setSkepticism(result) {
-    this.data.skepticism = result;
+  enrol(infoSheetVersion) {
+    this.data.status = 'enrolled';
+    this.data.consent = { info_sheet_version: infoSheetVersion, agreed_at: new Date(this.clock()).toISOString() };
     this.save();
   }
 
-  recordClassification({ withCheckIn = false } = {}) {
+  /** Catches up with what the study server knows, perhaps from another browser. */
+  sync({ participant, status, consent, intake = [], last }) {
+    const { data } = this;
+    data.id = participant;
+    if (status === 'withdrawn') {
+      this.leave('withdrawn');
+      return;
+    }
+    if (status === 'enrolled') {
+      data.status = 'enrolled';
+      data.consent = consent;
+      data.consentSent = true;
+    }
+    for (const survey of intake) data.intake[survey] = true;
+    const lastAt = Date.parse(last?.at);
+    if (last?.session && lastAt > (data.session?.lastAt || 0)) {
+      const { number, position, started_at: startedAt } = last.session;
+      data.session = { number, position, startedAt: Date.parse(startedAt), lastAt };
+    }
+    data.classificationCount = Math.max(data.classificationCount, last?.classification_number || 0);
+    this.save();
+  }
+
+  /** `status` is 'declined', 'ineligible' or 'withdrawn'. Study answers are forgotten. */
+  leave(status) {
+    this.data.status = status;
+    this.data.consent = null;
+    this.data.intake = {};
+    this.save();
+  }
+
+  consentRecorded() {
+    this.data.consentSent = true;
+    this.save();
+  }
+
+  setIntake(key) {
+    this.data.intake[key] = true;
+    this.save();
+  }
+
+  /** Where the next classification falls: its session, and its position in it. */
+  nextPlace() {
+    this.data = this.load() || this.data; // another tab may have moved on
+    const now = this.clock();
+    const { session } = this.data;
+    if (!session || now - session.lastAt > this.sessionGapMs) {
+      return { number: (session?.number || 0) + 1, position: 1, startedAt: now };
+    }
+    return { number: session.number, position: session.position + 1, startedAt: session.startedAt };
+  }
+
+  recordClassification(place = this.nextPlace()) {
+    this.data.session = { ...place, lastAt: this.clock() };
     this.data.classificationCount += 1;
-    if (withCheckIn) this.data.checkInCount += 1;
     this.save();
   }
 
-  /** True when the classification about to be sent is the nth, 2nth, … one. */
-  checkInDueOnNext(every) {
-    return every > 0 && (this.data.classificationCount + 1) % every === 0;
-  }
-
-  /** Attached to every classification so each one can be analysed on its own. */
-  metadata() {
+  /** Where a classification falls in this participant's history. */
+  progress(place) {
     return {
-      id: this.data.id,
       classification_number: this.data.classificationCount + 1,
-      skepticism: this.data.skepticism,
+      session: {
+        number: place.number,
+        position: place.position,
+        started_at: new Date(place.startedAt).toISOString(),
+      },
     };
   }
 }

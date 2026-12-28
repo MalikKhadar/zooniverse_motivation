@@ -32,23 +32,27 @@ OUT_ICONS = ROOT / "assets" / "classes"
 OUT_JS = ROOT / "src" / "demo-data.js"
 MODEL = "demo-tidal-cnn (fake predictions)"
 
-CLASSES = ["longtail", "onearm", "twoarm", "ring", "shell", "stream"]
+# The classes in src/config.js, in the same order.
+CLASSES = ["onearm", "twoarm", "ring", "shell", "stream", "lens"]
+
+# The demo images predate the expert's decision to count long tails as streams,
+# so longtail images are renumbered after the streams (longtail1 -> stream6).
+MERGED_INTO = {"longtail": "stream"}
 
 # Wrong guesses are drawn from the class the model most plausibly confuses.
 CONFUSED_WITH = {
-    "longtail": "onearm",
-    "onearm": "longtail",
+    "onearm": "stream",
     "twoarm": "onearm",
     "ring": "shell",
     "shell": "ring",
-    "stream": "longtail",
+    "stream": "onearm",
 }
 
 # The clearest example of each class, masked out to make its silhouette. These
 # are left out of the subjects so no subject matches its own icon, but can
-# still appear as training examples.
+# still appear as training examples. There are no demo images of lenses, so the
+# lens icon (assets/classes/lens.svg) is drawn by hand.
 SILHOUETTE_FROM = {
-    "longtail": "longtail6",
     "onearm": "onearm3",
     "twoarm": "twoarm2",
     "ring": "ring7",
@@ -59,8 +63,11 @@ SILHOUETTE_FROM = {
 # Training examples shown per class: the most similar galaxies of that class.
 NEIGHBOURS_PER_CLASS = 3
 
+# Images used only as training examples, not as subjects.
+EXAMPLE_ONLY = {"stream11"}
+
 # Which demo images get a wrong AI answer.
-WRONG = {"longtail3", "onearm2", "ring4", "shell2", "stream2"}
+WRONG = {"onearm2", "ring4", "shell2", "stream2", "stream8"}
 
 NAME = re.compile(r"^([a-z]+?)(\d+)\.jpe?g$", re.IGNORECASE)
 
@@ -141,6 +148,11 @@ def main(argv=None):
         match = NAME.match(path.name)
         if match and match.group(1).lower() in CLASSES:
             images[path.stem.lower()] = (path, match.group(1).lower())
+    for old, new in MERGED_INTO.items():
+        number = sum(cls == new for _, cls in images.values())
+        for path in sorted(args.source.glob(f"{old}*.jp*g")):
+            number += 1
+            images[f"{new}{number}"] = (path, new)
 
     if OUT_IMAGES.exists():
         shutil.rmtree(OUT_IMAGES)
@@ -153,6 +165,8 @@ def main(argv=None):
     OUT_ICONS.mkdir(parents=True, exist_ok=True)
     for cls, stem in SILHOUETTE_FROM.items():
         silhouette(images.pop(stem)[0]).save(OUT_ICONS / f"{cls}.png", optimize=True)
+    for stem in EXAMPLE_ONLY:
+        images.pop(stem, None)
 
     rng = random.Random(7)
     subjects = []

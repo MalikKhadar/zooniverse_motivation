@@ -4,7 +4,7 @@ Where this project stands, and what to do next. Written for whoever picks it
 up next, including a fresh Claude Code session that has none of the earlier
 conversation. Read this first, then `README.md` for how the app works.
 
-Last updated: 16 December 2026.
+Last updated: 27 December 2026.
 
 ## 1. What this is
 
@@ -21,8 +21,9 @@ they can open an explanation:
 Every interaction is logged, and the record goes to Zooniverse as part of the
 classification.
 
-The six classes are tidal features (as in Tidal Tales / What the Shell):
-**Long tail, One arm, Two arms, Ring, Shell, Stream**. They are configured in
+The six classes were set by the subject matter expert:
+**One arm, Two arms, Ring, Shell, Stream, Lens**. The expert merged the earlier
+"Long tail" class into Stream and added Lens. They are configured in
 `src/config.js`, in that order, which must match the workflow's answers.
 
 ## 2. The study
@@ -33,8 +34,8 @@ The six classes are tidal features (as in Tidal Tales / What the Shell):
   fixed yet, because it depends on Zooniverse data.
 - **Design:** two conditions, **static** and **dynamic** model performance,
   over about **two weeks**. In the static condition the model stays the same;
-  in the dynamic condition it changes over the period (better or worse
-  checkpoints). Participants contribute as many sessions and classifications as
+  in the dynamic condition it is periodically fine-tuned on the labels
+  participants submit. Participants contribute as many sessions and classifications as
   they like.
 - **Analysis plan:** a three-level linear mixed model, with classifications
   within days within participants, keeping classification-level data rather
@@ -43,10 +44,29 @@ The six classes are tidal features (as in Tidal Tales / What the Shell):
   Power analysis was discussed: G*Power can only approximate this design, and a
   simulation with `simr` in R is recommended. Condition is assigned per person,
   so power depends mainly on the number of participants.
-- **Questionnaires that stay in the app:**
-  - AI skepticism, six items, on the first visit.
-  - A needs check-in (autonomy, competence, relatedness, one item each) after
-    every 5th classification.
+- **Study flow (Malik, 25 December 2026; built).** Information sheet, eligibility
+  (US resident, 18+), sign-in, then AIAS-4 and explanation familiarity. In each
+  session (gaps of up to 60 minutes): the first galaxy is gold-labelled and
+  unassisted, and the needs items and SIMS follow the 3rd classification. Each
+  kind of explanation viewed gets an "inform your classification" question.
+  People can leave at any time; they, and anyone not in the study, only classify.
+  Details are in `README.md`, "The study".
+- **The study is not open. Don't launch it** (set a project, workflow or study
+  server in `src/config.js`) until Malik says so (27 December 2026).
+- **Where data goes (Malik, 25 December 2026; built).** Zooniverse gets plain
+  classifications. Consent, questionnaires and behaviour go only to the study
+  server on the UMN VM, as the information sheet promises. The code is in
+  `server/`; it still has to be installed. Records carry a pseudonym and the
+  Zooniverse classification ID, never the username.
+- **Pseudonyms (Malik, 27 December 2026; built).** One per Zooniverse account for
+  the whole study, on any device, so people can be followed over time. The server
+  makes them with a secret key that must never change or be lost.
+- **Open questions on the information sheet** (it is shown word for word):
+  - It mentions a tutorial, which doesn't exist.
+  - It says questions come at the *start* of some sessions, not after the 3rd
+    classification, and doesn't mention the explanation questions or that
+    interactions are logged.
+  - It says participants aren't paid, which rules out the Prolific plan above.
 - **Removed (15 December 2026):** the check-in quiz questions about the
   explanations (spot the real heat map, confidence scores, "Why not?" set).
   Domain-learning multiple-choice questions were drafted but never built, and
@@ -68,12 +88,18 @@ The app is static HTML, CSS and ES modules, with no build step.
 - **Demo mode** runs when no project is configured. It uses the expert's
   example images in `demo/morphology/` with **made-up** predictions and heat
   maps from `scripts/make_demo_subjects.py`. Those heat maps trace visible
-  structure and are much cleaner than a real model's; see section 6.
+  structure and are much cleaner than a real model's; see section 6. The demo
+  has no lens images, because the repo is public and the collaborator's images
+  may not be cleared, so Lens has no training examples there.
 - **Live mode:** `?project=ID&workflow=ID`. It fetches subjects from Panoptes
   (`GET /api/subjects/queued`) and posts classifications
-  (`POST /api/classifications`). Anonymous classifications are accepted.
-  OAuth sign-in (implicit grant) is optional and needs an OAuth app registered
-  on Panoptes.
+  (`POST /api/classifications`). The gold workflow is `&gold=ID`.
+  **Sign-in is required for the study only** (Malik, 27 December 2026). People who
+  aren't signed in get the version without questionnaires. The code is ready (OAuth
+  implicit grant), but it needs an OAuth app registered on Panoptes and its
+  client ID in `CONFIG.oauthClientId`. Without it there is no study. Signed-in classifications carry the Zooniverse username in exports.
+- **Talk:** "Done & Talk" submits, then opens the galaxy's Talk page. It replaced
+  a link that let people read Talk before answering.
 - **The model output is read from subject metadata.** No model runs in the
   browser:
 
@@ -105,8 +131,10 @@ The app is static HTML, CSS and ES modules, with no build step.
 | `src/ai.js` | Parses the AI metadata |
 | `src/classification.js` | Interaction tracking and the classification payload |
 | `src/panoptes.js` | Panoptes API client and OAuth |
-| `src/participant.js` | Anonymous participant ID and check-in schedule (`localStorage`) |
+| `src/participant.js` | Enrolment, intake answers and sessions (`localStorage`, per account) |
 | `src/surveys.js`, `src/survey-view.js` | Questionnaires |
+| `src/study-log.js`, `server/` | Sending study records, and the server that stores them |
+| `src/study-view.js`, `information-sheet.html` | Information sheet, eligibility and sign-in screens |
 | `src/demo.js`, `src/demo-data.js` | Demo subjects (`demo-data.js` is generated) |
 | `scripts/` | Subject upload, demo generation, class silhouettes |
 | `tests/` | Unit and Playwright browser tests (JavaScript), and upload-script tests (Python) |
@@ -116,22 +144,22 @@ The app is static HTML, CSS and ES modules, with no build step.
 ```bash
 npm install
 npm start                          # http://localhost:8080
-npm test                           # 31 tests, unit + browser; all pass as of this handoff
-python -m unittest discover tests  # upload script
+npm test                           # 58 tests, unit + browser; all pass as of this handoff
+python -m unittest discover tests  # upload script and study server
 ```
 
-On some machines Playwright needs `CHROMIUM_PATH=/path/to/chromium`. GitHub
+On some machines Playwright needs `CHROMIUM_PATH=/path/to/chromium`; on
+Malik's laptop, the installed Chrome works. GitHub
 Actions runs both test suites on every push.
 
 ## 4. What changed most recently, and why it matters
 
 1. **New dataset.** The collaborator's full image set, with their manual
    classifications, is on Malik's computer at
-   `~/Downloads/malik_collaborator_2026-12-10`. No earlier session has looked
-   inside it, so its layout (folders per class, a labels file, file names) is
-   still unknown.
+   `~/Downloads/malik_collaborator_2026-12-10`. It defines the classes and is
+   what the model should learn. It was inspected on 16 December 2026; see step 1.
 2. **We have to train our own model.** There are no Galaxy Zoo decision-tree
-   votes for these images, only one expert label per image.
+   votes for these images, only the expert's yes/no per class.
 3. **Zoobot still works: fine-tune it.** Zoobot's encoder was pretrained on
    Galaxy Zoo decision-tree votes, but fine-tuning does **not** need such
    labels. Zoobot 2.9.0's `zoobot.pytorch.training.finetune` has
@@ -143,16 +171,60 @@ Actions runs both test suites on every push.
 
 ## 5. Next steps
 
-### Step 1: Inspect the dataset
+### Step 1: Inspect the dataset (done, 16 December 2026)
 
-- Count images per class, and check image sizes and formats.
-- Look for duplicates, unreadable files and anything unlabelled.
-- Write a manifest CSV (`path,label`) using the label keys in `src/config.js`:
-  `longtail, onearm, twoarm, ring, shell, stream`.
-- Report class imbalance. One arm and Two arms were the rarest in the small
-  demo sample (3 and 2 images).
+All 2,772 JPEGs decode, with no missing files or exact duplicates. They are
+1,386 galaxies, each with a colour image and a "minmask" version (grayscale,
+processed to bring out faint structure).
+
+| Class | Key | DESI | Euclid | Total |
+|---|---|---|---|---|
+| One arm | `onearm` | 26 | 27 | 53 |
+| Two arms | `twoarm` | 25 | 25 | 50 |
+| Ring | `ring` | 35 | 41 | 76 |
+| Shell | `shell` | 30 | 31 | 61 |
+| Stream (with long tails) | `stream` | 25 | 28 | 53 |
+| Lens | `lens` | 0 | 26 | 26 |
+| **Total** | | 141 | 178 | **319** |
+
+- **Manifest:** `~/Downloads/second_look_manifest.csv`, with columns
+  `path,minmask_path,label,survey,name,ra,dec`. Keep it out of this repo.
+- **Gold labels:** the 319 galaxies in the table. Malik decided (16 December
+  2026) to treat these as the gold standard. All scoring uses only these.
+- **Neighbours:** another 1,067 galaxies (530 DESI, 537 Euclid), found by the
+  collaborator with an embedding search. **Not training data** (confirmed with
+  the collaborator, 18 December 2026). Train only on the labelled folders. The
+  first model was mistakenly trained with each neighbour given the class of its
+  closest labelled galaxy, and was replaced by Version 1. The neighbours stay in
+  `second_look_data.zip` (`tier` column), and the notebooks skip them.
+- **Lens exists only in Euclid.** A model could learn "Euclid-looking" as part
+  of Lens and will never see a DESI lens. Report results per survey, and ask the
+  expert whether Lens should be offered on DESI images.
+- **Labels came from separate yes/no passes per class.** Two galaxies got yes
+  for two classes, and the collaborator assigned each to one folder. The "no"
+  decisions are in `classification_snapshot.json`.
+- **One DESI ring marked yes was not exported.** Ask the collaborator.
 
 ### Step 2: Fine-tune a six-class model
+
+**Decided 16 December 2026:** fine-tune on Colab or a university GPU, not on
+Malik's laptop. The kit is in `model/`: `train.py` (cross-validation and final
+training), `finetune_colab.ipynb` and `train.slurm`. The images are bundled in
+`~/Downloads/second_look_data.zip`; keep that out of this repo. The kit loads
+Zoobot's encoder through `timm` rather than the `zoobot` package.
+
+**Done: Version 1** is trained on the 319 labelled galaxies only. In
+cross-validation it matches the expert on 286 of 319 (balanced accuracy 90%, 95%
+range 86-93%): Shell 95%, One arm 94%, Stream 94%, Lens 88%, Ring 84%, Two arms
+82%. An earlier model that also used the neighbours was withdrawn and isn't kept.
+
+**Model records** live in Malik's Google Drive, in
+`research/Papers/MotivAItion/Models`. Each model has a `Version N` folder with
+`code`, `accuracy`, `training`, `explanations` and a `README.md` saying what went
+into it. Data exports go in dated folders under `Data`, and `CHANGELOG.md` has one
+entry per version. The notebooks write all of this. Every update of the dynamic
+condition's model is a new version. Version 1 is the 319-galaxy model.
+
 
 ```python
 from zoobot.pytorch.training import finetune
@@ -163,14 +235,16 @@ model = finetune.FinetuneableZoobotClassifier(
 )
 ```
 
-- **Split** train/validation/test with stratification by class. Keep the test
-  set untouched.
+- **Split** with stratification by class and survey. With only 26 to 76 images
+  per class, prefer cross-validation to a single small test set.
 - **Imbalance:** use `class_weights` or resampling. Report per-class accuracy
   and a confusion matrix, not only overall accuracy.
 - **Model choice:** prefer a ConvNeXt encoder, because it's a plain CNN and
   Grad-CAM works cleanly on it. Images are usually 224 px.
-- **Hardware:** a GPU helps a lot. Check whether Malik's computer has one, or
-  use a university cluster.
+- **Hardware:** Malik's laptop (Snapdragon X Elite, 16 GB of memory) has no
+  CUDA GPU, and Python isn't installed. A small classifier on frozen Zoobot
+  features should be feasible on its CPU. Use a university GPU or Colab for full
+  fine-tuning, if the images may be uploaded there.
 - **Network:** the weights download from Hugging Face (`huggingface.co`). This
   was blocked in the cloud sessions.
 - Save checkpoints with clear names. The dynamic condition needs several (see
@@ -178,16 +252,20 @@ model = finetune.FinetuneableZoobotClassifier(
 
 ### Step 3: Generate explanations for every subject
 
+Volunteers will classify **new galaxies**, not the training ones. Their
+explanations are made ahead of time in Colab with `model/explain_colab.ipynb`,
+which writes the CSV that `scripts/upload_subjects.py` reads. It has a trial mode
+that uses 22 galaxies from the old demo (3 are also training images). The trial
+was rerun with Version 1 and checked on 25 December 2026; the output is complete.
+
 - **Probabilities:** softmax over the six outputs. The label is the top class.
-- **Heat maps:** Grad-CAM, preferably HiResCAM, via `pytorch-grad-cam` or
-  Captum.
-  - The final ConvNeXt stage is a 7×7 grid, which is very coarse for thin
-    streams and shells. Try the stage before it (14×14).
-  - Save each map as a **transparent PNG at the image's size**, so the app can
-    lay it over the image.
-  - Sanity-check a sample against occlusion sensitivity.
-  - Expect blobs on the bright core, not neat outlines. A simulated mockup
-    showed this; see section 6.
+- **Heat maps:** standard Grad-CAM on the encoder's last block, from the
+  `pytorch-grad-cam` library, saved as a transparent PNG at the image's size.
+  - A hand-written HiResCAM on the 14x14 block was tried first and dropped: its
+    maps were small blotches that missed the features, and some were blank.
+  - Use established libraries for explanations, so they can be cited.
+  - Known quirk: some Ring maps highlight empty sky. This is accepted. The
+    model is meant to be imperfect, so take the standard path and don't tune.
 - **Nearest examples:** use the encoder's embeddings (pooled features before
   the head). For each subject and each class, take the *k* nearest **training**
   images of that class, with *k* about 3–6. The training images must be hosted
@@ -205,21 +283,24 @@ model = finetune.FinetuneableZoobotClassifier(
   wrong, in subject metadata.** Metadata is publicly readable through the API.
   The `#` prefix only hides fields in Zooniverse's own interface.
 
-### Step 5: Decide how the dynamic condition gets its predictions (not built)
+### Step 5: The dynamic condition (not built)
 
-Subject metadata holds **one** prediction per subject, but the design needs the
-prediction to depend on condition and day. There are two options:
+The labels participants submit are periodically used to fine-tune the model.
+Each update then repeats the same cycle:
 
-- **(a) Store every checkpoint's output in metadata,** keyed by version, and
-  have the page pick one by condition and day. Simple, but all checkpoints must
-  exist before launch, and metadata grows.
-- **(b) Serve predictions from the UMN VM,** looked up by subject ID, condition
-  and day. More flexible, and keeps model output off Zooniverse. It needs a
-  small API on the VM.
+1. Export the new classifications from Zooniverse.
+2. Fine-tune the model on them.
+3. Regenerate the predictions and explanations.
+4. Give them to the dynamic condition only. The static condition keeps the
+   original model's output.
 
-**(b) is the earlier recommendation.**
+Subject metadata holds **one** prediction per subject, and later models don't
+exist at launch, so the two conditions need separate sources. **Proposed, not yet
+confirmed by Malik:** two Zooniverse workflows, Static and Dynamic, with the same
+galaxies uploaded to each. Every update uploads a new batch of galaxies to both.
+This needs no server. The earlier idea was to serve predictions from the UMN VM.
 
-Either way the app needs new code:
+The app needs new code:
 
 - assign a condition per participant;
 - work out the study day;
@@ -254,7 +335,8 @@ Either way the app needs new code:
   - Still to do:
     - HTTPS with Certbot (from EPEL);
     - `setsebool -P httpd_can_network_connect 1` if nginx proxies to an API;
-    - the backend API itself.
+    - the study server (`server/README.md` has the steps), then its address in
+      `CONFIG.study.serverUrl`. Port 443 must be reachable from off campus.
   - The hostname is in Malik's VM request, and is left out here because this
     repo is public.
 - **Not built yet:**

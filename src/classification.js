@@ -5,8 +5,10 @@
  * The volunteer's answer is a standard single-answer question annotation (the
  * index of the class they chose), so it shows up in the normal Zooniverse
  * classification export. Keeping the AI's preselected class is an accept;
- * choosing any other class is a reject. Everything about the AI and the
- * explanation goes in classification metadata under `ai_review`.
+ * choosing any other class is a reject. The AI's answer goes in classification
+ * metadata under `ai_review`. How the volunteer got to their decision is study
+ * data, and goes to the study server instead (see study-log.js). Without a
+ * prediction the volunteer classified unassisted.
  */
 
 const MAX_EVENTS = 100;
@@ -65,10 +67,24 @@ export class ReviewTracker {
     this.record('examples_close', { label });
   }
 
-  /** Freezes timings and returns the `ai_review` metadata block. */
+  /** The kinds of explanation seen so far, as keyed in EXPLANATION_TYPES. */
+  explanationTypesViewed() {
+    if (this.firstExplanationAt === null) return [];
+    const parts = this.prediction.explanationParts;
+    const own = this.prediction.label;
+    return [
+      parts.includes('saliency') && 'saliency',
+      parts.includes('probabilities') && 'probabilities',
+      this.examplesViewed.includes(own) && 'examples_factual',
+      this.examplesViewed.some(label => label !== own) && 'examples_counterfactual',
+    ].filter(Boolean);
+  }
+
+  /** Freezes timings and returns the full review. */
   finish(chosenLabel) {
     const now = this.clock();
-    const decision = chosenLabel === this.prediction?.label ? 'accept' : 'reject';
+    const decision = !this.prediction ? 'unassisted'
+      : chosenLabel === this.prediction.label ? 'accept' : 'reject';
     const dwell = this.explanationDwellMs +
       (this.explanationOpen ? now - this.explanationOpenSince : 0);
     const viewed = this.firstExplanationAt !== null;
@@ -92,6 +108,11 @@ export class ReviewTracker {
       events: this.events,
     };
   }
+}
+
+/** The part of a review that Zooniverse gets, as `ai_review`. */
+export function withoutBehaviour({ decision, chosen_label, ai_label, ai_confidence, ai_model }) {
+  return { decision, chosen_label, ai_label, ai_confidence, ai_model };
 }
 
 /** The answer index for a class: the workflow's answers follow `labels`. */

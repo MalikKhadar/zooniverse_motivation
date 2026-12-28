@@ -1,67 +1,17 @@
-/**
- * Browser tests against a throwaway static server. Panoptes is intercepted,
- * so nothing here talks to the live API.
- */
-import { test, before, after } from 'node:test';
+/** Browser tests of reviewing subjects. Study enrolment is in study.test.mjs. */
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import http from 'node:http';
-import { readFile } from 'node:fs/promises';
-import { join, extname, normalize, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright';
 import { DEMO_SUBJECTS } from '../src/demo-data.js';
 import { LABEL_NAMES, CLASS_LABELS } from '../src/config.js';
+import { open, lastPayload, lastRecord, mockPanoptes, midSession, enrolled, answerSurvey, SIGNED_IN } from './browser.mjs';
 
 const [FIRST, SECOND] = DEMO_SUBJECTS;
 const FIRST_LABEL = FIRST.metadata['#ai_label'];
 // A class other than the AI's, for disagreeing with it.
 const OTHER_LABEL = CLASS_LABELS.find(label => label !== FIRST_LABEL);
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const MIME = {
-  '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css',
-  '.jpg': 'image/jpeg', '.png': 'image/png',
-};
-
-let server, browser, baseUrl;
-
-before(async () => {
-  server = http.createServer(async (req, res) => {
-    const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname));
-    const file = join(ROOT, path === '/' ? 'index.html' : path);
-    if (!file.startsWith(ROOT)) return res.writeHead(403).end();
-    try {
-      const body = await readFile(file);
-      res.writeHead(200, { 'Content-Type': MIME[extname(file)] || 'application/octet-stream' }).end(body);
-    } catch {
-      res.writeHead(404).end();
-    }
-  });
-  await new Promise(r => server.listen(0, '127.0.0.1', r));
-  baseUrl = `http://127.0.0.1:${server.address().port}/`;
-  // CHROMIUM_PATH lets you reuse a preinstalled Chromium instead of `npx playwright install`.
-  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
-});
-
-after(async () => {
-  await browser?.close();
-  await new Promise(r => server?.close(r));
-});
-
-async function open(query = '', setup, { waitFor = '#state-review:not([hidden]), #state-error:not([hidden])' } = {}) {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-  const errors = [];
-  page.on('pageerror', e => errors.push(e.message));
-  if (setup) await setup(page);
-  await page.goto(baseUrl + query);
-  await page.waitForSelector(waitFor);
-  return { page, errors };
-}
-
-const lastPayload = async page => JSON.parse(await page.textContent('#payload-json'));
-
 test('demo: agree with the AI after viewing the explanation', async () => {
-  const { page, errors } = await open('?surveys=off');
+  const { page, errors } = await open('', null, { participant: enrolled() });
   assert.equal(await page.isVisible('#demo-banner'), true);
   assert.equal(await page.textContent('#ai-label'), LABEL_NAMES[FIRST_LABEL]);
   assert.equal(await page.locator('#class-options .class-option').count(), CLASS_LABELS.length);
@@ -97,12 +47,16 @@ test('demo: agree with the AI after viewing the explanation', async () => {
   assert.equal(await page.isVisible('#saliency-image'), false);
 
   await page.click('#submit-button');
+  // One follow-up question per kind of explanation viewed.
+  await answerSurvey(page, 'explanation_influence', 4);
   await page.waitForFunction(id => document.getElementById('subject-id').textContent === id, SECOND.id);
 
   const payload = await lastPayload(page);
   assert.deepEqual(payload.annotations, [{ task: 'T0', value: CLASS_LABELS.indexOf(FIRST_LABEL) }]);
   assert.deepEqual(payload.links.subjects, [FIRST.id]);
-  const review = payload.metadata.ai_review;
+  assert.deepEqual((await lastRecord(page)).data.questionnaires.explanation_influence.responses,
+    { saliency: 4, probabilities: 4, examples_factual: 4, examples_counterfactual: 4 });
+  const { review } = (await lastRecord(page)).data;
   assert.equal(review.decision, 'accept');
   assert.equal(review.ai_label, FIRST_LABEL);
   assert.equal(review.chosen_label, FIRST_LABEL);
@@ -121,7 +75,7 @@ test('demo: agree with the AI after viewing the explanation', async () => {
 });
 
 test('demo: picking another class with the keyboard is a rejection', async () => {
-  const { page } = await open('?surveys=off');
+  const { page } = await open('', null, { participant: enrolled() });
   const otherKey = String(CLASS_LABELS.indexOf(OTHER_LABEL) + 1);
   await page.keyboard.press(otherKey);
   assert.deepEqual(await page.$$eval('#class-options .is-selected', els => els.map(e => e.dataset.label)), [OTHER_LABEL]);
@@ -133,7 +87,7 @@ test('demo: picking another class with the keyboard is a rejection', async () =>
   await page.keyboard.press('Enter');
   await page.waitForFunction(id => document.getElementById('subject-id').textContent === id, SECOND.id);
   const payload = await lastPayload(page);
-  const review = payload.metadata.ai_review;
+  const { review } = (await lastRecord(page)).data;
   assert.equal(review.decision, 'reject');
   assert.equal(review.chosen_label, OTHER_LABEL);
   assert.equal(review.selection_changes, 3);
@@ -144,78 +98,34 @@ test('demo: picking another class with the keyboard is a rejection', async () =>
 });
 
 test("?xai=never hides explanations entirely", async () => {
-  const { page } = await open('?xai=never&surveys=off');
+  const { page } = await open('?xai=never', null, { participant: enrolled() });
   assert.equal(await page.isVisible('#explain-button'), false);
   await page.keyboard.press('e');
   assert.equal(await page.isVisible('#explanation'), false);
   await page.click('#submit-button');
   await page.waitForSelector('#payload-preview:not([hidden])');
-  const review = (await lastPayload(page)).metadata.ai_review;
+  const { review } = (await lastRecord(page)).data;
   assert.equal(review.explanation_mode, 'never');
   assert.equal(review.explanation_available, false);
   await page.close();
 });
 
 test("?xai=always opens the explanation up front", async () => {
-  const { page } = await open('?xai=always&surveys=off');
+  const { page } = await open('?xai=always', null, { participant: midSession() });
   assert.equal(await page.isVisible('#explanation'), true);
   assert.equal(await page.isVisible('#explain-button'), false);
   await page.close();
 });
 
-function mockPanoptes({ failClassification = false } = {}) {
-  const posted = [];
-  const json = (route, body, status = 200) =>
-    route.fulfill({ status, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(body) });
-
-  const setup = async (page) => {
-    await page.route('https://panoptes.zooniverse.org/api/**', async (route) => {
-      const req = route.request();
-      const url = new URL(req.url());
-      if (req.method() === 'OPTIONS') {
-        return route.fulfill({ status: 204, headers: {
-          'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*',
-        } });
-      }
-      if (url.pathname === '/api/projects/123') {
-        return json(route, { projects: [{ id: '123', slug: 'someone/galaxies', display_name: 'Galaxy Check', links: { active_workflows: ['456'] } }] });
-      }
-      if (url.pathname === '/api/workflows/456') {
-        return json(route, { workflows: [{ id: '456', version: '7.2', tasks: { T0: { type: 'single', answers: CLASS_LABELS.map(label => ({ label })) } } }] });
-      }
-      if (url.pathname === '/api/subjects/queued') {
-        return json(route, { subjects: [
-          { id: '900', locations: [{ 'image/jpeg': 'https://cdn.test/a.jpg' }], metadata: { note: 'no prediction' } },
-          { id: '901', locations: [{ 'image/jpeg': 'https://cdn.test/b.jpg' }, { 'image/png': 'https://cdn.test/b-heat.png' }],
-            metadata: { '#ai_label': 'ring', '#ai_confidence': '66', '#ai_saliency': '1' } },
-        ] });
-      }
-      if (url.pathname === '/api/classifications' && req.method() === 'POST') {
-        posted.push(JSON.parse(req.postData()).classifications);
-        return failClassification
-          ? json(route, { errors: [{ message: 'Server unavailable' }] }, 503)
-          : json(route, { classifications: [{ id: '1' }] }, 201);
-      }
-      return json(route, { errors: [{ message: `unmocked ${url.pathname}` }] }, 404);
-    });
-    await page.route('https://cdn.test/**', async (route) => {
-      const name = route.request().url().endsWith('heat.png') ? 'ring1-saliency.png' : 'ring1.jpg';
-      route.fulfill({ body: await readFile(join(ROOT, 'demo', 'morphology', name)) });
-    });
-  };
-  return { posted, setup };
-}
-
 test('live: skips unlabelled subjects and posts a reject classification', async () => {
   const mock = mockPanoptes();
-  const { page, errors } = await open('?project=123&surveys=off', mock.setup);
+  const { page, errors } = await open('?project=123&gold=789', mock.setup, { participant: midSession(), auth: SIGNED_IN });
   assert.equal(await page.isVisible('#demo-banner'), false);
   assert.equal(await page.textContent('#project-name'), 'Galaxy Check');
   assert.equal(await page.textContent('#subject-id'), '901');
   assert.equal(await page.textContent('#ai-label'), 'Ring');
   assert.equal(await page.textContent('#confidence-text'), '66% confident');
-  assert.equal(await page.getAttribute('#talk-link', 'href'),
-    'https://www.zooniverse.org/projects/someone/galaxies/talk/subjects/901');
+  assert.equal(await page.isVisible('#talk-button'), true);
   assert.equal(await page.getAttribute('#subject-image', 'src'), 'https://cdn.test/b.jpg');
 
   await page.click('#explain-button');
@@ -239,108 +149,25 @@ test('live: skips unlabelled subjects and posts a reject classification', async 
   await page.close();
 });
 
+test('live: Done & Talk submits, then opens the subject on Talk', async () => {
+  const mock = mockPanoptes();
+  const { page } = await open('?project=123&gold=789', mock.setup, { participant: enrolled(), auth: SIGNED_IN });
+  await page.route('https://www.zooniverse.org/**', route => route.fulfill({ contentType: 'text/html', body: 'Talk' }));
+  await page.click('#talk-button');
+  await page.waitForURL('https://www.zooniverse.org/projects/someone/galaxies/talk/subjects/901');
+  assert.equal(mock.posted.length, 1);
+  assert.ok(mock.records[0].data.review.events.some(e => e.type === 'talk'));
+  await page.close();
+});
+
 test('live: a failed submission keeps the subject and lets the volunteer retry', async () => {
   const mock = mockPanoptes({ failClassification: true });
-  const { page } = await open('?project=123&workflow=456&surveys=off', mock.setup);
+  const { page } = await open('?project=123&workflow=456&gold=789', mock.setup, { participant: midSession(), auth: SIGNED_IN });
   await page.click('#submit-button');
   await page.waitForSelector('#feedback.error');
   assert.match(await page.textContent('#feedback'), /Server unavailable/);
   assert.equal(await page.textContent('#subject-id'), '901');
   assert.equal(await page.isEnabled('#submit-button'), true);
   assert.equal(await page.isEnabled('.class-option[data-label="ring"]'), true);
-  await page.close();
-});
-
-/** Answers every item with `value` and submits. */
-async function answerSurvey(page, id, value) {
-  const form = page.locator(`form.survey[data-survey="${id}"]`);
-  await form.waitFor();
-  const submit = form.locator('button[type=submit]');
-  assert.equal(await submit.isDisabled(), true, 'cannot continue before answering');
-  for (const fieldset of await form.locator('.likert-item').all()) {
-    await fieldset.locator('label').nth(value - 1).click();
-    assert.equal(await fieldset.locator(`input[value="${value}"]`).isChecked(), true);
-  }
-  await submit.click();
-}
-
-/** Answers the check-in heat map question, picking the real map or a decoy. */
-async function classifyDirect(page, times) {
-  for (let i = 0; i < times; i += 1) {
-    const before = await page.evaluate(() => window.__secondLook.participant.classificationCount);
-    await page.keyboard.press('Enter');
-    await page.waitForFunction(n => window.__secondLook.participant.classificationCount > n
-      || !document.getElementById('state-survey').hidden, before);
-    if (!(await page.isHidden('#state-survey'))) return;
-    await page.waitForFunction(() => !window.__secondLook.state.busy);
-  }
-}
-
-test('surveys: skepticism once on first visit, needs check-in after every 5th classification', async () => {
-  const { page, errors } = await open('', null, { waitFor: '#state-survey:not([hidden])' });
-  assert.equal(await page.isHidden('#state-review'), true);
-  assert.equal(await page.locator('form.survey[data-survey="ai_skepticism"] .likert-item').count(), 6);
-
-  // 6 on every item: skeptical items score 6, reverse-keyed ones flip to 2.
-  await answerSurvey(page, 'ai_skepticism', 6);
-  await page.waitForSelector('#state-review:not([hidden])');
-
-  await classifyDirect(page, 4);
-  assert.equal(await page.isHidden('#state-survey'), true, 'no check-in before the 5th');
-  const fourth = await lastPayload(page);
-  assert.equal(fourth.metadata.participant.classification_number, 4);
-  assert.equal(fourth.metadata.participant.skepticism.scores.skepticism, 4);
-  assert.equal(fourth.metadata.needs, undefined);
-
-  // The 5th decision opens the check-in before anything is submitted.
-  const ai = await page.evaluate(() => window.__secondLook.state.current.prediction.label);
-  await page.keyboard.press(String(CLASS_LABELS.findIndex(label => label !== ai) + 1));
-  await page.keyboard.press('Enter');
-  await page.waitForSelector('form.survey[data-survey="needs"]');
-  assert.equal(await page.locator('form.survey[data-survey="needs"] .likert-item').count(), 3);
-  assert.equal((await lastPayload(page)).metadata.participant.classification_number, 4);
-
-  await answerSurvey(page, 'needs', 3);
-  const fifthSubject = await page.evaluate(() => window.__secondLook.state.current.subject.id);
-  await page.waitForFunction(() => window.__secondLook.participant.classificationCount === 5);
-  const fifth = await lastPayload(page);
-  assert.equal(fifth.metadata.xai_quiz, undefined, 'no explanation questions');
-  assert.deepEqual(fifth.links.subjects, [String(fifthSubject)]);
-  assert.equal(fifth.metadata.ai_review.decision, 'reject');
-  assert.equal(fifth.metadata.participant.classification_number, 5);
-  assert.equal(fifth.metadata.needs.survey, 'needs');
-  assert.equal(fifth.metadata.needs.block, 1);
-  assert.deepEqual(fifth.metadata.needs.responses, { autonomy: 3, competence: 3, relatedness: 3 });
-  assert.deepEqual(fifth.metadata.needs.scores, { autonomy: 3, competence: 3, relatedness: 3 });
-  assert.ok(fifth.metadata.participant.id);
-
-  // A returning visitor is not asked again and keeps the same participant ID.
-  const id = fifth.metadata.participant.id;
-  await page.reload();
-  await page.waitForSelector('#state-review:not([hidden])');
-  assert.equal(await page.evaluate(() => window.__secondLook.participant.id), id);
-  assert.deepEqual(errors, []);
-  await page.close();
-});
-
-test('surveys: a failed submission after the check-in does not ask it again', async () => {
-  const mock = mockPanoptes({ failClassification: true });
-  const { page } = await open('?project=123', mock.setup, { waitFor: '#state-survey:not([hidden])' });
-  await answerSurvey(page, 'ai_skepticism', 4);
-  await page.waitForSelector('#state-review:not([hidden])');
-
-  // Pretend four classifications already happened so the next one is the 5th.
-  await page.evaluate(() => { window.__secondLook.participant.data.classificationCount = 4; });
-  await page.click('#submit-button');
-  await answerSurvey(page, 'needs', 5);
-  await page.waitForSelector('#feedback.error');
-  assert.equal(mock.posted[0].metadata.xai_quiz, undefined);
-
-  await page.click('#submit-button');
-  await page.waitForFunction(() => !window.__secondLook.state.busy);
-  assert.equal(await page.isHidden('#state-survey'), true);
-  assert.equal(mock.posted.length, 2);
-  assert.deepEqual(mock.posted[0].metadata.needs, mock.posted[1].metadata.needs);
-  assert.equal(mock.posted[1].metadata.participant.classification_number, 5);
   await page.close();
 });
