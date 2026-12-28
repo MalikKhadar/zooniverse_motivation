@@ -707,11 +707,11 @@ function bindEvents() {
   });
 
   $('leave-button').addEventListener('click', () => {
-    $('leave-dialog').returnValue = '';
     $('leave-dialog').showModal();
   });
-  $('leave-dialog').addEventListener('close', () => {
-    if ($('leave-dialog').returnValue !== 'leave') return;
+  // On the click, not the dialog's later close event, so that closing the tab
+  // straight after can't lose it.
+  $('leave-confirm').addEventListener('click', () => {
     studyLog.add('withdrawal', participant.id);
     participant.leave('withdrawn');
     leaving.abort();

@@ -307,7 +307,11 @@ test('live: study records catch up after the study server was down', async () =>
   assertNoStudyData(mock.posted[0]);
   assert.equal(mock.records.length, 0);
   await page.click('#leave-button');
-  await page.click('#leave-confirm');
+  // Saved during the click itself, so closing the tab straight after can't lose it.
+  assert.deepEqual(await page.evaluate(() => {
+    document.getElementById('leave-confirm').click();
+    return JSON.parse(localStorage.getItem('second-look:outbox')).map(r => r.type);
+  }), ['classification', 'withdrawal']);
   up = true;
   await page.reload();
   await page.waitForFunction(() => !JSON.parse(localStorage.getItem('second-look:outbox')).length);
