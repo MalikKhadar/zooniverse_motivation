@@ -119,7 +119,7 @@ test("?xai=always opens the explanation up front", async () => {
 
 test('live: skips unlabelled subjects and posts a reject classification', async () => {
   const mock = mockPanoptes();
-  const { page, errors } = await open('?project=123&gold=789', mock.setup, { participant: midSession(), auth: SIGNED_IN });
+  const { page, errors } = await open('?project=123&workflow=456&gold=789', mock.setup, { participant: midSession(), auth: SIGNED_IN });
   assert.equal(await page.isVisible('#demo-banner'), false);
   assert.equal(await page.textContent('#project-name'), 'Galaxy Check');
   assert.equal(await page.textContent('#subject-id'), '901');
@@ -151,7 +151,7 @@ test('live: skips unlabelled subjects and posts a reject classification', async 
 
 test('live: Done & Talk submits, then opens the subject on Talk', async () => {
   const mock = mockPanoptes();
-  const { page } = await open('?project=123&gold=789', mock.setup, { participant: enrolled(), auth: SIGNED_IN });
+  const { page } = await open('?project=123&workflow=456&gold=789', mock.setup, { participant: enrolled(), auth: SIGNED_IN });
   await page.route('https://www.zooniverse.org/**', route => route.fulfill({ contentType: 'text/html', body: 'Talk' }));
   await page.click('#talk-button');
   await page.waitForURL('https://www.zooniverse.org/projects/someone/galaxies/talk/subjects/901');

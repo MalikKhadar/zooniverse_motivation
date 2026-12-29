@@ -110,12 +110,9 @@ const demoSource = {
 const panoptesSource = {
   async load() {
     const project = await client.getProject(settings.projectId);
-    let workflowId = settings.workflowId;
-    if (!workflowId) {
-      workflowId = project.links?.active_workflows?.[0];
-      if (!workflowId) throw new Error(`Project ${settings.projectId} has no active workflows.`);
-    }
-    const workflow = await client.getWorkflow(workflowId);
+    // Never guess: another of the project's workflows may be live with volunteers.
+    if (!settings.workflowId) throw new Error('No workflow is set (workflowId).');
+    const workflow = await client.getWorkflow(settings.workflowId);
     if (settings.goldWorkflowId) {
       state.goldWorkflow = await client.getWorkflow(settings.goldWorkflowId);
       checkWorkflow(state.goldWorkflow);

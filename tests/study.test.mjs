@@ -172,7 +172,7 @@ test('live: the unassisted galaxy comes from, and is recorded in, the gold workf
 
 test('live: without a gold workflow the first galaxy has its prediction withheld', async () => {
   const mock = mockPanoptes();
-  const { page } = await open('?project=123', mock.setup, { participant: midSession({ session: null }), auth: SIGNED_IN });
+  const { page } = await open('?project=123&workflow=456', mock.setup, { participant: midSession({ session: null }), auth: SIGNED_IN });
   assert.match(await page.textContent('#warning-banner'), /goldWorkflowId/);
   assert.equal(await page.textContent('#subject-id'), '901');
   assert.equal(await page.isVisible('#suggestion'), false);
@@ -234,7 +234,7 @@ test('live: joining needs sign-in, and answers given first carry over to the acc
 
 test('live: without sign-in set up, everyone only classifies', async () => {
   const mock = mockPanoptes();
-  const { page } = await open('?project=123', async (p) => {
+  const { page } = await open('?project=123&workflow=456', async (p) => {
     await mock.setup(p);
     await p.unroute('**/src/config.js');
   });
@@ -247,7 +247,7 @@ for (const [name, join] of [['declines', false], ['agrees but does not sign in',
   test(`live: a signed-out visitor who ${name} classifies without the study`, async () => {
     const mock = mockPanoptes();
     const headers = [];
-    const { page, errors } = await open('?project=123&gold=789', async (p) => {
+    const { page, errors } = await open('?project=123&workflow=456&gold=789', async (p) => {
       await mock.setup(p);
       p.on('request', q => q.url().endsWith('/classifications') && headers.push(q.headers()));
     }, SHEET);
@@ -283,7 +283,7 @@ for (const [name, join] of [['declines', false], ['agrees but does not sign in',
 
 test('a failed submission after the questionnaires does not ask them again', async () => {
   const mock = mockPanoptes({ failClassification: true });
-  const { page } = await open('?project=123&gold=789', mock.setup, {
+  const { page } = await open('?project=123&workflow=456&gold=789', mock.setup, {
     participant: enrolled({ session: { number: 1, position: 2, startedAt: Date.now(), lastAt: Date.now() } }), auth: SIGNED_IN,
   });
   await page.click('#submit-button');
@@ -301,7 +301,7 @@ test('a failed submission after the questionnaires does not ask them again', asy
 test('live: study records catch up after the study server was down', async () => {
   let up = false;
   const mock = mockPanoptes({ studyServerUp: () => up });
-  const { page, errors } = await open('?project=123&gold=789', mock.setup, { participant: enrolled(), auth: SIGNED_IN });
+  const { page, errors } = await open('?project=123&workflow=456&gold=789', mock.setup, { participant: enrolled(), auth: SIGNED_IN });
   await page.click('#submit-button');
   await settled(page, 10);
   assertNoStudyData(mock.posted[0]);
@@ -324,7 +324,7 @@ test('live: study records catch up after the study server was down', async () =>
 
 test('live: without a study server nobody is asked to join', async () => {
   const mock = mockPanoptes({ serverUrl: '' });
-  const { page } = await open('?project=123&gold=789', mock.setup, { auth: SIGNED_IN });
+  const { page } = await open('?project=123&workflow=456&gold=789', mock.setup, { auth: SIGNED_IN });
   assert.match(await page.textContent('#warning-banner'), /serverUrl/);
   assert.equal(await page.isVisible('#leave-button'), false);
   await page.keyboard.press('1');
@@ -345,7 +345,7 @@ const ELSEWHERE = {
 
 test('live: a participant carries on in a new browser under the same pseudonym', async () => {
   const mock = mockPanoptes({ studyState: ELSEWHERE });
-  const { page, errors } = await open('?project=123&gold=789', mock.setup, { auth: SIGNED_IN });
+  const { page, errors } = await open('?project=123&workflow=456&gold=789', mock.setup, { auth: SIGNED_IN });
   // No sheet, no intake, and no new unassisted galaxy: the same session goes on.
   assert.equal(await page.isVisible('#suggestion'), true);
   await page.click('#submit-button');
@@ -360,7 +360,7 @@ test('live: a participant carries on in a new browser under the same pseudonym',
 
 test('live: leaving the study holds in every browser', async () => {
   const mock = mockPanoptes({ studyState: { ...ELSEWHERE, status: 'withdrawn' } });
-  const { page } = await open('?project=123&gold=789', mock.setup, { participant: enrolled(), auth: SIGNED_IN });
+  const { page } = await open('?project=123&workflow=456&gold=789', mock.setup, { participant: enrolled(), auth: SIGNED_IN });
   assert.equal(await page.isVisible('#leave-button'), false);
   await page.click('#submit-button');
   await settled(page, 10);
@@ -371,7 +371,7 @@ test('live: leaving the study holds in every browser', async () => {
 
 test('live: the sheet offers sign-in to people already taking part', async () => {
   const mock = mockPanoptes();
-  const { page } = await open('?project=123', mock.setup, SHEET);
+  const { page } = await open('?project=123&workflow=456', mock.setup, SHEET);
   await page.route('https://panoptes.zooniverse.org/oauth/authorize**', route => route.fulfill({ body: 'Zooniverse' }));
   await page.click('#already-button');
   await page.waitForURL('https://panoptes.zooniverse.org/oauth/authorize**');
@@ -380,7 +380,7 @@ test('live: the sheet offers sign-in to people already taking part', async () =>
 
 test('live: nobody new can join while the study server is down', async () => {
   const mock = mockPanoptes({ studyServerUp: () => false });
-  const { page } = await open('?project=123&gold=789', mock.setup, { auth: SIGNED_IN });
+  const { page } = await open('?project=123&workflow=456&gold=789', mock.setup, { auth: SIGNED_IN });
   assert.match(await page.textContent('#warning-banner'), /can't reach the study/);
   assert.equal(await page.isVisible('#leave-button'), false);
   assert.equal(await page.isVisible('#unassisted-note'), true);

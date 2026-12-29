@@ -53,10 +53,28 @@ The six classes were set by the subject matter expert:
   Details are in `README.md`, "The study".
 - **The study is not open. Don't launch it** (set a project, workflow or study
   server in `src/config.js`) until Malik says so (27 December 2026).
+- **NEVER set the Zooniverse workflow to active** until Malik says the study is
+  launching, which is still a ways off (Malik, 29 December 2026). The
+  collaborator has already made a workflow for it in the actual project. While
+  it's inactive we can test it, and those classifications are thrown away. No
+  code may activate it, and the page must always be given its workflow ID.
+- **Galaxies and manifest (Malik, 29 December 2026).** The study uses the
+  collaborator's dataset. The 1,067 galaxies that weren't training data are shown
+  with the AI in the pilot, and the 319 labelled ones are the gold set, in a
+  second workflow that Malik can create (both confirmed). The manifest has each galaxy's ID, name,
+  base, minmask and heat map images, RA, Dec, prediction, confidence in every
+  class, and the IDs of its nearest examples. Columns: `scripts/upload_subjects.py`.
+- **No Prolific (Malik, 29 December 2026).** This project doesn't use it, and it
+  isn't in the IRB. Ignore the older Prolific plans elsewhere in this file.
+- **Conditions are assigned at random** (Malik, 29 December 2026; not built).
+- **To do later:** the tutorial that the information sheet mentions.
+- **To do later:** let volunteers see the minmask image (Malik, 29 December
+  2026: probably yes, not urgent). It's uploaded as each subject's second image.
 - **Where data goes (Malik, 25 December 2026; built).** Zooniverse gets plain
   classifications. Consent, questionnaires and behaviour go only to the study
   server on the UMN VM, as the information sheet promises. The code is in
-  `server/`; it still has to be installed. Records carry a pseudonym and the
+  `server/`; it was installed on the VM and tested from off campus on 27 December
+  2026, but the page isn't connected to it yet. Records carry a pseudonym and the
   Zooniverse classification ID, never the username.
 - **Pseudonyms (Malik, 27 December 2026; built).** One per Zooniverse account for
   the whole study, on any device, so people can be followed over time. The server
@@ -252,11 +270,11 @@ model = finetune.FinetuneableZoobotClassifier(
 
 ### Step 3: Generate explanations for every subject
 
-Volunteers will classify **new galaxies**, not the training ones. Their
-explanations are made ahead of time in Colab with `model/explain_colab.ipynb`,
-which writes the CSV that `scripts/upload_subjects.py` reads. It has a trial mode
-that uses 22 galaxies from the old demo (3 are also training images). The trial
-was rerun with Version 1 and checked on 25 December 2026; the output is complete.
+Volunteers see the AI on galaxies it **wasn't trained on**. Their explanations are
+made ahead of time in Colab with `model/explain_colab.ipynb`, which writes the
+manifests and uploads them. Its trial mode does 24 galaxies. An earlier trial with
+Version 1 on the old demo's galaxies was checked on 25 December 2026; the
+version that writes manifests hasn't been run in Colab yet.
 
 - **Probabilities:** softmax over the six outputs. The label is the top class.
 - **Heat maps:** standard Grad-CAM on the encoder's last block, from the
@@ -268,14 +286,13 @@ was rerun with Version 1 and checked on 25 December 2026; the output is complete
     model is meant to be imperfect, so take the standard path and don't tune.
 - **Nearest examples:** use the encoder's embeddings (pooled features before
   the head). For each subject and each class, take the *k* nearest **training**
-  images of that class, with *k* about 3–6. The training images must be hosted
-  at public URLs the app can load.
-- **Output:** write the CSV format of `scripts/example_predictions.csv`.
+  images of that class. We use 3. The manifest lists their IDs, and the upload
+  turns those into the web addresses of the gold galaxies' images on Zooniverse.
 
 ### Step 4: Upload to Zooniverse
 
-- Use `scripts/upload_subjects.py` (try `--dry-run` first) once the Zooniverse
-  team provides the project and workflow IDs. The workflow needs a
+- Use the last step of the notebook, or `scripts/upload_subjects.py`, once we have
+  the project and workflow IDs. The workflow needs a
   single-answer question task `T0` whose answers are the six classes, in config
   order.
 - Then open the app with `?project=…&workflow=…`.

@@ -1,151 +1,241 @@
-"""Upload subjects with AI predictions and explanations to a Zooniverse project.
+"""Upload the galaxies made by model/explain_colab.ipynb to Zooniverse.
 
-Reads a CSV with one row per subject and creates a subject set whose subject
-metadata holds the model output in the format Second Look expects (see the
-README, "Subject metadata"). The saliency map, if given, is uploaded as the
-subject's second image so Zooniverse hosts it alongside the subject.
+    python3 scripts/upload_subjects.py FOLDER                 # only checks the folder
+    python3 scripts/upload_subjects.py FOLDER --project 123 --workflow 456 --gold-workflow 789
 
-    pip install -r scripts/requirements.txt
-    python3 scripts/upload_subjects.py predictions.csv --project 12345 \\
-        --workflow 67890 --set-name "Model v1 predictions"
+FOLDER holds the images and two manifests. Image columns are paths inside it.
 
-Check a CSV without uploading anything:
+manifest.csv: the galaxies shown with the AI, one per row
+    id, name, ra, dec
+    base_image, minmask_image, heatmap_image
+    model                  which model made the prediction
+    prediction             the class it chose
+    confidence_<class>     its confidence in each class, 0 to 1
+    factuals               JSON list: IDs of the most similar galaxies of the predicted class
+    counterfactuals        JSON object: the same for every other class, {"ring": [IDs], ...}
 
-    python3 scripts/upload_subjects.py scripts/example_predictions.csv --dry-run
+gold_manifest.csv: the expert-labelled galaxies
+    id, name, base_image, minmask_image, ra, dec
+    They have no expert label here, because anyone can read what is on Zooniverse.
+    They are uploaded first, so that Zooniverse hosts them for the AI's examples.
 
-Credentials come from PANOPTES_USERNAME / PANOPTES_PASSWORD, or a prompt.
+Nothing here can make a workflow active, and it stops if one already is.
+If it is interrupted, run it again: galaxies that are already there are skipped.
 
-CSV columns (only `image` and `label` are required):
-    image          path to the subject image
-    label          the model's predicted class
-    confidence     0-1 or 0-100
-    saliency       path to a saliency/heatmap image (same size as the image,
-                   transparent PNG recommended)
-    probabilities  JSON object, e.g. {"spiral": 0.9, "elliptical": 0.1}
-    examples       JSON list of {"url": ..., "label": ...}: for each class, the
-                   training galaxies most similar to this one (nearest
-                   neighbours in the model's feature space)
-    model          model name/version
-Any other column is copied into the subject metadata unchanged.
+Sign-in comes from PANOPTES_USERNAME / PANOPTES_PASSWORD, or a prompt.
+Needs: pip install -r scripts/requirements.txt
 """
 import argparse
 import csv
 import getpass
 import json
 import os
-import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-AI_COLUMNS = ("label", "confidence", "probabilities", "examples", "model")
-JSON_COLUMNS = ("probabilities", "examples")
-PREFIX = "#ai_"
+GOLD_SET = "Second Look gold galaxies"
+BATCH = 50
+CONFIDENCE = "confidence_"
+IMAGES = ("base_image", "minmask_image", "heatmap_image")
+GOLD_COLUMNS = ("id", "name", "base_image", "minmask_image", "ra", "dec")
+COLUMNS = GOLD_COLUMNS + ("heatmap_image", "model", "prediction", "factuals", "counterfactuals")
 
 
-def build_metadata(row, has_saliency):
-    """Map a CSV row to subject metadata. Raises ValueError on bad input."""
-    if not (row.get("label") or "").strip():
-        raise ValueError("missing label")
-
-    metadata = {}
-    for column in AI_COLUMNS:
-        value = (row.get(column) or "").strip()
-        if not value:
-            continue
-        if column in JSON_COLUMNS:
-            try:
-                json.loads(value)
-            except json.JSONDecodeError as err:
-                raise ValueError(f"{column} is not valid JSON: {err}") from err
-        if column == "confidence":
-            try:
-                float(value.rstrip("%"))
-            except ValueError as err:
-                raise ValueError(f"confidence is not a number: {value!r}") from err
-        metadata[PREFIX + column] = value
-
-    if has_saliency:
-        # Index into subject.locations: 0 is the image, 1 the saliency map.
-        metadata[PREFIX + "saliency"] = "1"
-
-    reserved = set(AI_COLUMNS) | {"image", "saliency"}
-    for column, value in row.items():
-        if column not in reserved and value not in (None, ""):
-            metadata[column] = value
-    return metadata
-
-
-def read_rows(csv_path):
-    base = csv_path.parent
-    rows = []
-    with open(csv_path, newline="", encoding="utf-8") as handle:
-        for line, row in enumerate(csv.DictReader(handle), start=2):
-            try:
-                image = base / (row.get("image") or "").strip()
-                if not image.is_file():
-                    raise ValueError(f"image not found: {image}")
-                saliency = (row.get("saliency") or "").strip()
-                saliency = base / saliency if saliency else None
-                if saliency and not saliency.is_file():
-                    raise ValueError(f"saliency image not found: {saliency}")
-                rows.append((image, saliency, build_metadata(row, saliency is not None)))
-            except ValueError as err:
-                raise SystemExit(f"{csv_path}:{line}: {err}")
+def read_manifest(path, required):
+    with open(path, newline="", encoding="utf-8") as handle:
+        rows = list(csv.DictReader(handle))
+    if not rows:
+        raise SystemExit(f"{path.name} is empty")
+    missing = [c for c in required if c not in rows[0]]
+    if missing:
+        raise SystemExit(f"{path.name} has no column {', '.join(missing)}")
     return rows
 
 
-def upload(rows, args):
-    from panoptes_client import Panoptes, Project, Subject, SubjectSet, Workflow
+def confidences(row):
+    return {c[len(CONFIDENCE):]: float(v) for c, v in row.items() if c.startswith(CONFIDENCE)}
 
-    username = os.environ.get("PANOPTES_USERNAME") or input("Zooniverse username: ")
-    password = os.environ.get("PANOPTES_PASSWORD") or getpass.getpass("Zooniverse password: ")
-    endpoint = "https://panoptes-staging.zooniverse.org" if args.staging else "https://www.zooniverse.org"
-    Panoptes.connect(username=username, password=password, endpoint=endpoint)
 
-    project = Project.find(args.project)
-    subject_set = SubjectSet()
-    subject_set.links.project = project
-    subject_set.display_name = args.set_name
-    subject_set.save()
-    print(f"Created subject set {subject_set.id} ({args.set_name})")
+def examples(row):
+    """(class, gold galaxy ID) for each example, the AI's own class first."""
+    pairs = [(row["prediction"], i) for i in json.loads(row["factuals"])]
+    return pairs + [(label, i) for label, ids in json.loads(row["counterfactuals"]).items() for i in ids]
 
-    subjects = []
-    for image, saliency, metadata in rows:
-        subject = Subject()
-        subject.links.project = project
-        subject.add_location(str(image))
-        if saliency:
-            subject.add_location(str(saliency))
-        subject.metadata.update(metadata)
-        subject.save()
-        subjects.append(subject)
-        print(f"  subject {subject.id}: {image.name} -> {metadata[PREFIX + 'label']}")
 
-    subject_set.add(subjects)
-    if args.workflow:
-        Workflow.find(args.workflow).add_subject_sets([subject_set])
-        print(f"Linked subject set {subject_set.id} to workflow {args.workflow}")
+def problems(folder, rows, gold):
+    """Everything wrong with the two manifests, as a list of messages."""
+    found = []
+    gold_ids = {row["id"] for row in gold}
+    seen = set()
+    for row in gold + rows:
+        def bad(message):
+            found.append(f"{row['id'] or row['name'] or '(no id)'}: {message}")
+
+        found_blank = [c for c in (COLUMNS if "prediction" in row else GOLD_COLUMNS) if not (row[c] or "").strip()]
+        if found_blank:
+            bad(f"no {', '.join(found_blank)}")
+            continue
+        if row["id"] in seen:
+            bad("this ID is used twice")
+        seen.add(row["id"])
+        for column in IMAGES:
+            if row.get(column) and not (folder / row[column]).is_file():
+                bad(f"{column} not found: {row[column]}")
+        try:
+            if not (0 <= float(row["ra"]) < 360 and -90 <= float(row["dec"]) <= 90):
+                bad("ra or dec is out of range")
+            if "prediction" not in row:
+                continue
+            values = confidences(row)
+            if row["prediction"] not in values or values[row["prediction"]] < max(values.values()):
+                bad("the prediction is not the class with the highest confidence")
+            if abs(sum(values.values()) - 1) > 0.01:
+                bad("the confidences do not add up to 1")
+            unknown = [i for _, i in examples(row) if i not in gold_ids]
+            if unknown:
+                bad(f"examples not in gold_manifest.csv: {', '.join(unknown)}")
+            if row["prediction"] in json.loads(row["counterfactuals"]):
+                bad("the predicted class is listed as a counterfactual")
+        except (ValueError, TypeError, AttributeError) as err:
+            bad(f"unreadable value ({err})")
+    return found
+
+
+def gold_metadata(row):
+    return {k: row[k] for k in ("id", "name", "ra", "dec")}
+
+
+def ai_metadata(row, gold_urls):
+    """Subject metadata in the form src/ai.js reads. '#' hides a field from volunteers."""
+    values = confidences(row)
+    return {
+        **gold_metadata(row),
+        "#ai_label": row["prediction"],
+        "#ai_confidence": str(values[row["prediction"]]),
+        "#ai_probabilities": json.dumps(values),
+        "#ai_saliency": str(IMAGES.index("heatmap_image")),  # its place among the subject's images
+        "#ai_examples": json.dumps([{"url": gold_urls[i], "label": label, "id": i} for label, i in examples(row)]),
+        "#ai_model": row["model"],
+    }
+
+
+def check_workflow(workflow, project_id):
+    if str(workflow.links.project.id) != str(project_id):
+        raise SystemExit(f"Workflow {workflow.id} is not in project {project_id}. Nothing was uploaded.")
+    if workflow.active is not False:
+        raise SystemExit(f"Workflow {workflow.id} is ACTIVE, so volunteers could see it. Stopped.")
+
+
+def uploaded(client, subject_set):
+    """The galaxies already in the set: their ID and the web address of their image."""
+    found = {}
+    for subject in client.Subject.where(subject_set_id=subject_set.id, page_size=100):
+        found[subject.metadata["id"]] = next(iter(subject.locations[0].values()))
+    return found
+
+
+def image_works(url):
+    import requests  # comes with panoptes-client
+    try:
+        return requests.head(url, timeout=30, allow_redirects=True).ok
+    except requests.RequestException:
+        return False
+
+
+def check_images(client, subject_set):
+    """The client doesn't say when an image fails to upload, so look for each one."""
+    images = [(subject.metadata["id"], url)
+              for subject in client.Subject.where(subject_set_id=subject_set.id, page_size=100)
+              for location in subject.locations for url in location.values()]
+    with ThreadPoolExecutor(8) as pool:
+        works = list(pool.map(image_works, [url for _, url in images]))
+    broken = sorted({i for (i, _), ok in zip(images, works) if not ok})
+    if broken:
+        raise SystemExit(f"Images missing on Zooniverse for {', '.join(broken)}. "
+                         f"Remove these subjects from subject set {subject_set.id}, then run this again.")
+    print(f"  all {len(images)} images are there")
+
+
+def upload_set(client, folder, project, name, rows, metadata):
+    existing = [s for s in client.SubjectSet.where(project_id=project.id) if s.display_name == name]
+    if existing:
+        subject_set = existing[0]
+    else:
+        subject_set = client.SubjectSet()
+        subject_set.links.project = project
+        subject_set.display_name = name
+        subject_set.save()
+    done = uploaded(client, subject_set)
+    rows_left = [row for row in rows if row["id"] not in done]
+    print(f"{name} (subject set {subject_set.id}): {len(rows) - len(rows_left)} already there, {len(rows_left)} to upload")
+    for start in range(0, len(rows_left), BATCH):
+        subjects = []
+        with client.Subject.async_saves():
+            for row in rows_left[start:start + BATCH]:
+                subject = client.Subject()
+                subject.links.project = project
+                for column in IMAGES:
+                    if row.get(column):
+                        subject.add_location(str(folder / row[column]))
+                subject.metadata.update(metadata(row))
+                subject.save()
+                subjects.append(subject)
+        for subject in subjects:
+            subject.async_save_result  # raises if the upload failed
+        subject_set.add(subjects)
+        print(f"  {min(start + BATCH, len(rows_left))}/{len(rows_left)}")
+    check_images(client, subject_set)
+    return subject_set
+
+
+def upload(client, folder, rows, gold, args):
+    project = client.Project.find(args.project)
+    targets = {n: client.Workflow.find(i) for n, i in (("ai", args.workflow), ("gold", args.gold_workflow)) if i}
+    for workflow in targets.values():
+        check_workflow(workflow, args.project)
+
+    gold_set = upload_set(client, folder, project, GOLD_SET, gold, gold_metadata)
+    gold_urls = uploaded(client, gold_set)
+    name = f"Second Look predictions: {rows[0]['model']}"
+    ai_set = upload_set(client, folder, project, name, rows, lambda row: ai_metadata(row, gold_urls))
+
+    for kind, subject_set in (("ai", ai_set), ("gold", gold_set)):
+        if kind in targets:
+            targets[kind].reload()
+            check_workflow(targets[kind], args.project)
+            targets[kind].add_subject_sets([subject_set])
+            print(f"Linked '{subject_set.display_name}' to workflow {targets[kind].id}, which is still inactive")
+        else:
+            print(f"'{subject_set.display_name}' is not linked to a workflow yet")
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("csv", type=Path)
-    parser.add_argument("--project", help="Zooniverse project ID")
-    parser.add_argument("--workflow", help="workflow to link the new subject set to")
-    parser.add_argument("--set-name", default="AI predictions")
-    parser.add_argument("--staging", action="store_true", help="use the Panoptes staging server")
-    parser.add_argument("--dry-run", action="store_true", help="validate the CSV and print metadata only")
+    parser.add_argument("folder", type=Path)
+    parser.add_argument("--project", help="project ID; without it, the folder is only checked")
+    parser.add_argument("--workflow", help="workflow for the galaxies shown with the AI")
+    parser.add_argument("--gold-workflow", help="workflow for the expert-labelled galaxies")
     args = parser.parse_args(argv)
+    if args.workflow and args.workflow == args.gold_workflow:
+        parser.error("the two workflows must be different")
 
-    rows = read_rows(args.csv)
-    if args.dry_run:
-        for image, saliency, metadata in rows:
-            locations = [image.name] + ([saliency.name] if saliency else [])
-            print(json.dumps({"locations": locations, "metadata": metadata}, indent=2))
-        print(f"{len(rows)} subjects OK", file=sys.stderr)
-        return
+    rows = read_manifest(args.folder / "manifest.csv", COLUMNS)
+    gold = read_manifest(args.folder / "gold_manifest.csv", GOLD_COLUMNS)
+    found = problems(args.folder, rows, gold)
+    if len({row["model"] for row in rows}) > 1:
+        found.append("manifest.csv mixes predictions from different models")
+    if found:
+        raise SystemExit("\n".join(found[:20] + [f"{len(found)} problems. Nothing was uploaded."]))
+    print(f"The folder is ready: {len(rows)} galaxies with predictions, {len(gold)} gold galaxies")
     if not args.project:
-        parser.error("--project is required unless --dry-run is given")
-    upload(rows, args)
+        return
+
+    import panoptes_client
+    panoptes_client.Panoptes.connect(
+        username=os.environ.get("PANOPTES_USERNAME") or input("Zooniverse username: "),
+        password=os.environ.get("PANOPTES_PASSWORD") or getpass.getpass("Zooniverse password: "),
+    )
+    upload(panoptes_client, args.folder, rows, gold, args)
 
 
 if __name__ == "__main__":

@@ -66,18 +66,24 @@ expected task or the number of answers doesn't match the classes.
 ### 2. Upload subjects with AI output in their metadata
 
 The model output travels in **subject metadata**, so all you need is a subject
-set. [`scripts/upload_subjects.py`](scripts/upload_subjects.py) uses the
-[panoptes-python-client](https://github.com/zooniverse/panoptes-python-client)
-to upload a CSV of predictions:
+set. [`model/explain_colab.ipynb`](model/explain_colab.ipynb) makes a folder of
+images with two manifests: `manifest.csv` (galaxies with predictions) and
+`gold_manifest.csv` (expert-labelled galaxies, without their labels). Its last
+step uploads them with [`scripts/upload_subjects.py`](scripts/upload_subjects.py),
+which lists the manifest columns and uses the
+[panoptes-python-client](https://github.com/zooniverse/panoptes-python-client).
+It also runs on its own:
 
 ```bash
 pip install -r scripts/requirements.txt
-python3 scripts/upload_subjects.py scripts/example_predictions.csv --dry-run   # validate only
-python3 scripts/upload_subjects.py predictions.csv --project 12345 --workflow 67890 --set-name "Model v1"
+python3 scripts/upload_subjects.py FOLDER   # only checks the folder
+python3 scripts/upload_subjects.py FOLDER --project 12345 --workflow 67890 --gold-workflow 54321
 ```
 
-See [`scripts/example_predictions.csv`](scripts/example_predictions.csv) for the
-format. If you upload subjects another way, use these metadata keys. Values are
+The gold galaxies go first, so Zooniverse hosts the images used as the AI's
+examples. The script never makes a workflow active, and stops if one already is.
+
+If you upload subjects another way, use these metadata keys. Values are
 strings, and structured values are JSON strings. Only `#ai_label` is required.
 Subjects without it are skipped.
 
@@ -111,7 +117,7 @@ URL parameters:
 | Parameter | Effect |
 |---|---|
 | `?project=12345` | Project ID (without one, the page runs in demo mode) |
-| `?workflow=67890` | Workflow ID (default: the project's first active workflow) |
+| `?workflow=67890` | Workflow ID. Needed with a project; the page never picks one itself |
 | `?gold=54321` | Workflow of expert-labelled galaxies, used for the first classification of each session |
 | `?env=staging` | Use the Panoptes staging API |
 | `?xai=on-request` \| `always` \| `never` | How explanations are offered (see below) |
