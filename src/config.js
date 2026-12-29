@@ -18,7 +18,7 @@ export const CONFIG = {
   // Register an OAuth application on Panoptes with this page's URL as the
   // redirect URI and paste its client ID here. The study needs it, because only
   // people who are signed in can take part.
-  oauthClientId: '',
+  oauthClientId: 'dHkKLldnnhx-BPCCJt8dRm4apP7hC2jsVUF9hH6JD5k',
 
   // The workflow needs one single-answer question task whose answers are the
   // classes below, in the same order. The annotation value is the index of the

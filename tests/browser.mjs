@@ -86,7 +86,7 @@ const lastSent = async page => JSON.parse(await page.textContent('#payload-json'
 export const lastPayload = async page => (await lastSent(page)).to_zooniverse;
 export const lastRecord = async page => (await lastSent(page)).to_study_server;
 
-export function mockPanoptes({ failClassification = false, serverUrl = STUDY_URL, studyServerUp = () => true, studyState = {} } = {}) {
+export function mockPanoptes({ failClassification = false, serverUrl = STUDY_URL, clientId = 'client-1', studyServerUp = () => true, studyState = {} } = {}) {
   const posted = [];
   const records = []; // what the study server received
   const json = (route, body, status = 200) =>
@@ -96,8 +96,8 @@ export function mockPanoptes({ failClassification = false, serverUrl = STUDY_URL
     await page.route('**/src/config.js', async route => route.fulfill({
       contentType: 'text/javascript',
       body: (await readFile(join(ROOT, 'src', 'config.js'), 'utf8'))
-        .replace("serverUrl: ''", `serverUrl: '${serverUrl}'`)
-        .replace("oauthClientId: ''", "oauthClientId: 'client-1'"),
+        .replace(/serverUrl: '.*'/, `serverUrl: '${serverUrl}'`)
+        .replace(/oauthClientId: '.*'/, `oauthClientId: '${clientId}'`),
     }));
     const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type, Authorization' };
     await page.route(`${STUDY_URL}/me`, async (route) => {

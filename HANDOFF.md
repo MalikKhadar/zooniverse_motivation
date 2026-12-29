@@ -58,6 +58,18 @@ The six classes were set by the subject matter expert:
   collaborator has already made a workflow for it in the actual project. While
   it's inactive we can test it, and those classifications are thrown away. No
   code may activate it, and the page must always be given its workflow ID.
+- **Zooniverse IDs (checked 29 December 2026).** Project 34105 (Galaxy Zoo: What
+  the Shell?). It is live, with another team workflow active in it (32310,
+  Classify Shells): never touch that one. Ours are 33660 (with the AI) and 33509
+  (gold), both inactive, with the right question and answers, no galaxies yet,
+  and retirement after 15 classifications. Test with
+  `?project=34105&workflow=33660&gold=33509`; putting the IDs in
+  `src/config.js` would take the public page out of demo mode.
+- **Sign-in is registered** (29 December 2026) and its client ID is in
+  `src/config.js`. It isn't a secret, and it leaves the page in demo mode.
+- **Before launch:** Zooniverse has to approve the front end with its CFE Core
+  Requirements Checklist. Then fill in the "External Workflow" section of
+  workflow 33660, which sends volunteers here from the project page.
 - **Galaxies and manifest (Malik, 29 December 2026).** The study uses the
   collaborator's dataset. The 1,067 galaxies that weren't training data are shown
   with the AI in the pilot, and the 319 labelled ones are the gold set, in a

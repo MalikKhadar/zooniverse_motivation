@@ -233,11 +233,8 @@ test('live: joining needs sign-in, and answers given first carry over to the acc
 });
 
 test('live: without sign-in set up, everyone only classifies', async () => {
-  const mock = mockPanoptes();
-  const { page } = await open('?project=123&workflow=456', async (p) => {
-    await mock.setup(p);
-    await p.unroute('**/src/config.js');
-  });
+  const mock = mockPanoptes({ clientId: '' });
+  const { page } = await open('?project=123&workflow=456', mock.setup);
   assert.match(await page.textContent('#warning-banner'), /oauthClientId/);
   assert.equal(await page.isVisible('#auth-button'), false);
   await page.close();
