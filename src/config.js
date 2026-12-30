@@ -37,7 +37,7 @@ export const CONFIG = {
   study: {
     // The study server, e.g. 'https://host/study' (see server/).
     // Without it, or without oauthClientId, nobody is asked to join the study.
-    serverUrl: '',
+    serverUrl: 'https://cse-secondlookapi-prd-web-01.oit.umn.edu/study',
     infoSheet: 'information-sheet.html',
     infoSheetVersion: '1',  // stored with each participant's agreement; raise it when the sheet changes
     sessionGapMinutes: 60,  // a longer gap than this starts a new session

@@ -33,7 +33,7 @@ export const AIAS4_SURVEY = {
 export const EXPLANATION_TYPES = {
   saliency: {
     familiarity: 'Heat maps: colors over an image that show which parts mattered most to the AI.',
-    followUp: 'The heat map showing where the AI looked',
+    followUp: 'The heat map showing which areas counted towards the AI\'s answer',
   },
   probabilities: {
     familiarity: 'Confidence scores: how sure the AI is of each possible answer.',

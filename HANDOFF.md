@@ -13,7 +13,8 @@ oversight and motivation. A volunteer sees a galaxy image and the class an AI
 gave it. They either keep the AI's choice or pick another class. If they want,
 they can open an explanation:
 
-- **Heat map:** where the AI looked.
+- **Heat map:** which areas counted towards the AI's answer. Don't say "where the
+  AI looked" (Malik, 29 December 2026).
 - **Confidence:** the AI's confidence in each class.
 - **Nearest examples:** for any class, the training galaxies most like this
   one. "Why Ring?" for the AI's pick, "Why not Shell?" for other classes.
@@ -51,8 +52,12 @@ The six classes were set by the subject matter expert:
   kind of explanation viewed gets an "inform your classification" question.
   People can leave at any time; they, and anyone not in the study, only classify.
   Details are in `README.md`, "The study".
-- **The study is not open. Don't launch it** (set a project, workflow or study
-  server in `src/config.js`) until Malik says so (27 December 2026).
+- **The study is not open. Don't launch it** (set a project or workflow in
+  `src/config.js`, or activate a workflow) until Malik says so. The study server
+  is connected for testing (30 December 2026), so anyone with the full test link
+  below can join. The plain page stays in demo mode and sends nothing.
+- **Before launch, delete the test records** from the study server, and discard the
+  test classifications on Zooniverse.
 - **NEVER set the Zooniverse workflow to active** until Malik says the study is
   launching, which is still a ways off (Malik, 29 December 2026). The
   collaborator has already made a workflow for it in the actual project. While
@@ -61,7 +66,7 @@ The six classes were set by the subject matter expert:
 - **Zooniverse IDs (checked 29 December 2026).** Project 34105 (Galaxy Zoo: What
   the Shell?). It is live, with another team workflow active in it (32310,
   Classify Shells): never touch that one. Ours are 33660 (with the AI) and 33509
-  (gold), both inactive, with the right question and answers, no galaxies yet,
+  (gold), both inactive, with the right question and answers,
   and retirement after 15 classifications. Test with
   `?project=34105&workflow=33660&gold=33509`; putting the IDs in
   `src/config.js` would take the public page out of demo mode.
@@ -86,7 +91,7 @@ The six classes were set by the subject matter expert:
   classifications. Consent, questionnaires and behaviour go only to the study
   server on the UMN VM, as the information sheet promises. The code is in
   `server/`; it was installed on the VM and tested from off campus on 27 December
-  2026, but the page isn't connected to it yet. Records carry a pseudonym and the
+  2026. Its address is in `src/config.js`. Records carry a pseudonym and the
   Zooniverse classification ID, never the username.
 - **Pseudonyms (Malik, 27 December 2026; built).** One per Zooniverse account for
   the whole study, on any device, so people can be followed over time. The server
@@ -237,48 +242,34 @@ processed to bring out faint structure).
 
 ### Step 2: Fine-tune a six-class model
 
-**Decided 16 December 2026:** fine-tune on Colab or a university GPU, not on
-Malik's laptop. The kit is in `model/`: `train.py` (cross-validation and final
-training), `finetune_colab.ipynb` and `train.slurm`. The images are bundled in
-`~/Downloads/second_look_data.zip`; keep that out of this repo. The kit loads
-Zoobot's encoder through `timm` rather than the `zoobot` package.
+**Decided 30 December 2026:** use Zoobot's own package and default settings, because
+the goal is a solid, standard method and not the best accuracy. Don't tune it, and
+tell Malik before departing from a default. `model/finetune_colab.ipynb` follows
+Zoobot's multi-class example, in Colab. The images are in
+`~/Downloads/second_look_data.zip`; keep that out of this repo.
 
-**Done: Version 1** is trained on the 319 labelled galaxies only. In
-cross-validation it matches the expert on 286 of 319 (balanced accuracy 90%, 95%
-range 86-93%): Shell 95%, One arm 94%, Stream 94%, Lens 88%, Ring 84%, Two arms
-82%. An earlier model that also used the neighbours was withdrawn and isn't kept.
+- The 319 labelled galaxies are split 70/10/20 into train, validation and test,
+  which are Zoobot's default shares.
+- **Differences from the defaults:** the split is random *within each class*, so that
+  Lens is in every part, and the batch size is 32, as in Zoobot's examples. The
+  default of 256 would silently train on nothing, because incomplete batches are
+  dropped and there are only 223 training images.
+- Predictions are one pass per galaxy, with no averaging over rotations.
+
+**Version 2** was trained this way on 30 December 2026. Malik reports about 90%
+accuracy on the test galaxies; the exact scores are in its `README.md` in Drive.
+Version 1 used our own training
+code: top 2 blocks only, class weights, label smoothing and scores averaged over 8
+rotations. It got 286 of 319 right in cross-validation. Its record and code stay in
+Malik's Drive, but it isn't used in the study.
 
 **Model records** live in Malik's Google Drive, in
 `research/Papers/MotivAItion/Models`. Each model has a `Version N` folder with
 `code`, `accuracy`, `training`, `explanations` and a `README.md` saying what went
 into it. Data exports go in dated folders under `Data`, and `CHANGELOG.md` has one
 entry per version. The notebooks write all of this. Every update of the dynamic
-condition's model is a new version. Version 1 is the 319-galaxy model.
+condition's model is a new version, trained with the same settings.
 
-
-```python
-from zoobot.pytorch.training import finetune
-model = finetune.FinetuneableZoobotClassifier(
-    name='hf_hub:mwalmsley/zoobot-encoder-convnext_nano',  # or a larger ConvNeXt
-    num_classes=6,
-    label_col='label',
-)
-```
-
-- **Split** with stratification by class and survey. With only 26 to 76 images
-  per class, prefer cross-validation to a single small test set.
-- **Imbalance:** use `class_weights` or resampling. Report per-class accuracy
-  and a confusion matrix, not only overall accuracy.
-- **Model choice:** prefer a ConvNeXt encoder, because it's a plain CNN and
-  Grad-CAM works cleanly on it. Images are usually 224 px.
-- **Hardware:** Malik's laptop (Snapdragon X Elite, 16 GB of memory) has no
-  CUDA GPU, and Python isn't installed. A small classifier on frozen Zoobot
-  features should be feasible on its CPU. Use a university GPU or Colab for full
-  fine-tuning, if the images may be uploaded there.
-- **Network:** the weights download from Hugging Face (`huggingface.co`). This
-  was blocked in the cloud sessions.
-- Save checkpoints with clear names. The dynamic condition needs several (see
-  step 5).
 
 ### Step 3: Generate explanations for every subject
 
@@ -286,9 +277,12 @@ Volunteers see the AI on galaxies it **wasn't trained on**. Their explanations a
 made ahead of time in Colab with `model/explain_colab.ipynb`, which writes the
 manifests and uploads them. Its trial mode does 24 galaxies. An earlier trial with
 Version 1 on the old demo's galaxies was checked on 25 December 2026; the
-version that writes manifests hasn't been run in Colab yet.
+trial of 24 with Version 2 is on Zooniverse, with all 319 gold galaxies (subject sets
+149228 and 149227), and was checked in the app on 30 December 2026. For the full
+run, set `TRIAL = False`; the upload keeps the 24 and adds the rest.
 
-- **Probabilities:** softmax over the six outputs. The label is the top class.
+- **Probabilities:** softmax over the six outputs. The label is the top class. They
+  aren't calibrated, so don't claim "73% confident" means right 73% of the time.
 - **Heat maps:** standard Grad-CAM on the encoder's last block, from the
   `pytorch-grad-cam` library, saved as a transparent PNG at the image's size.
   - A hand-written HiResCAM on the 14x14 block was tried first and dropped: its
@@ -296,7 +290,9 @@ version that writes manifests hasn't been run in Colab yet.
   - Use established libraries for explanations, so they can be cited.
   - Known quirk: some Ring maps highlight empty sky. This is accepted. The
     model is meant to be imperfect, so take the standard path and don't tune.
-- **Nearest examples:** use the encoder's embeddings (pooled features before
+  - Zoobot zooms in 1.2x and crops the edges of every image, so the map covers only
+    the part the AI saw. The colours and transparency are ours, not the library's.
+- **Nearest examples:** only galaxies the model was trained on. Use the encoder's embeddings (pooled features before
   the head). For each subject and each class, take the *k* nearest **training**
   images of that class. We use 3. The manifest lists their IDs, and the upload
   turns those into the web addresses of the gold galaxies' images on Zooniverse.
@@ -366,8 +362,6 @@ The app needs new code:
     - `setsebool -P httpd_can_network_connect 1` if nginx proxies to an API;
     - the study server (`server/README.md` has the steps), then its address in
       `CONFIG.study.serverUrl`. Port 443 must be reachable from off campus.
-  - The hostname is in Malik's VM request, and is left out here because this
-    repo is public.
 - **Not built yet:**
   - recording Prolific IDs from Prolific's URL parameters
     (`PROLIFIC_PID`, `STUDY_ID`, `SESSION_ID`);

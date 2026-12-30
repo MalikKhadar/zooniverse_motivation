@@ -16,7 +16,7 @@ step, so each thing a volunteer chooses to look at is recorded:
 
 | Part | What the volunteer sees |
 |---|---|
-| Saliency map | A heatmap over the image showing where the model looked, with an on/off toggle. Shown when the explanation is opened. |
+| Saliency map | A heatmap over the image showing which areas counted towards the model's answer, with an on/off toggle. Shown when the explanation is opened. |
 | Class confidence | The model's confidence in every class, the AI's pick marked. Shown when the explanation is opened. |
 | Nearest training examples | Hidden until the volunteer clicks a class. For the AI's class: *"Why Ring?"*, the training galaxies most like this one that were labelled Ring (factual). For any other class: *"Why not Shell?"*, the most similar Shells (a case-based counterfactual). One class is open at a time. |
 
