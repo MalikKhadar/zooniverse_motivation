@@ -1,4 +1,4 @@
-import { isComplete, scoreSurvey } from './surveys.js';
+import { isComplete } from './surveys.js';
 
 /**
  * Renders a Likert questionnaire into `container` and resolves with the
@@ -104,7 +104,6 @@ export function runSurvey(container, survey, { clock = () => Date.now(), signal 
         survey: survey.id,
         version: survey.version,
         responses: { ...responses },
-        scores: scoreSurvey(survey, responses),
         started_at: new Date(startedAt).toISOString(),
         completed_at: new Date(completedAt).toISOString(),
         duration_ms: completedAt - startedAt,

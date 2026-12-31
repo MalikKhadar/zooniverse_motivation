@@ -54,7 +54,9 @@ test('joining: sheet, eligibility, intake, then an unassisted first galaxy and a
   assert.equal(first.metadata.ai_review.decision, 'unassisted');
   assert.equal(first.metadata.ai_review.ai_label, null);
   assert.deepEqual([first.metadata.context.unassisted, first.metadata.context.gold], [true, true]);
-  assert.equal((await lastRecord(page)).data.session.position, 1);
+  const opening = (await lastRecord(page)).data;
+  assert.equal(opening.session.position, 1);
+  assert.equal(opening.session.started_at, opening.started_at, 'the session starts when its first galaxy appears');
 
   // Second: with the AI, and no questions.
   assert.equal(await page.isVisible('#suggestion'), true);
@@ -62,17 +64,17 @@ test('joining: sheet, eligibility, intake, then an unassisted first galaxy and a
   await settled(page, 1);
   assert.deepEqual((await lastRecord(page)).data.questionnaires, {});
 
-  // Third: needs, then motivation. Only then is it submitted.
+  // Third: submitted first, then needs and motivation.
   await page.keyboard.press('Enter');
+  await page.waitForSelector('form[data-survey=needs]');
+  assert.equal(await count(page), 3);
   await answerSurvey(page, 'needs', 3);
-  assert.equal(await count(page), 2);
   await answerSurvey(page, 'sims', 5);
   await settled(page, 2);
   assertNoStudyData(await lastPayload(page));
   const third = (await lastRecord(page)).data;
   assert.equal(third.session.position, 3);
-  assert.deepEqual(third.questionnaires.needs.scores, { autonomy: 3, competence: 3, relatedness: 3 });
-  assert.deepEqual(third.questionnaires.motivation.scores, { intrinsic: 5, identified: 5, external: 5, amotivation: 5 });
+  assert.deepEqual(third.questionnaires, {}, 'the check-in is not part of the classification');
 
   // A returning participant isn't asked anything again.
   await page.reload();
@@ -112,18 +114,17 @@ test('declining goes straight to classifying', async () => {
   await page.close();
 });
 
-test('leaving during a questionnaire closes it and submits only the classification', async () => {
+test('leaving during the questions about an explanation submits only the classification', async () => {
   const { page, errors } = await open('', null, {
     participant: enrolled({ session: { number: 1, position: 2, startedAt: Date.now(), lastAt: Date.now() } }),
   });
   await page.click('#explain-button');
   await page.click('#submit-button');
-  await answerSurvey(page, 'explanation_influence', 2);
-  await page.waitForSelector('form[data-survey=needs]');
+  await page.waitForSelector('form[data-survey=explanation_influence]');
 
   await page.click('#leave-button');
   await page.click('#leave-dialog button[value=stay]');
-  assert.equal(await page.isVisible('form[data-survey=needs]'), true, 'staying changes nothing');
+  assert.equal(await page.isVisible('form[data-survey=explanation_influence]'), true, 'staying changes nothing');
   await page.click('#leave-button');
   await page.click('#leave-confirm');
   await settled(page, 10);
@@ -207,7 +208,7 @@ test('live: joining needs sign-in, and answers given first carry over to the acc
   assert.deepEqual(mock.records.map(r => r.type), ['consent', 'intake', 'intake']);
   assert.ok(mock.records.every(r => r.participant === PSEUDONYM));
   assert.equal(mock.records[0].data.info_sheet_version, '1');
-  assert.deepEqual(mock.records[1].data.scores, { attitude: 5 });
+  assert.deepEqual(mock.records[1].data.responses, { life: 5, work: 5, future_use: 5, humanity: 5 });
   assert.ok(!JSON.stringify(mock.records).includes('someone'), 'no Zooniverse username');
 
   // When the sign-in expires nothing is sent until they choose.
@@ -278,20 +279,66 @@ for (const [name, join] of [['declines', false], ['agrees but does not sign in',
   });
 }
 
+const atThird = () => ({
+  participant: enrolled({ session: { number: 1, position: 2, startedAt: Date.now(), lastAt: Date.now() } }), auth: SIGNED_IN,
+});
+
+test('live: each check-in questionnaire is its own record, and reloading asks what is left', async () => {
+  const mock = mockPanoptes();
+  const { page, errors } = await open('?project=123&workflow=456&gold=789', mock.setup, atThird());
+  await page.click('#submit-button');
+  await answerSurvey(page, 'needs', 3);
+  await page.waitForSelector('form[data-survey=sims]');
+  await page.reload();
+  await answerSurvey(page, 'sims', 5);
+  await page.waitForSelector('#state-review:not([hidden])');
+  await page.waitForFunction(() => !JSON.parse(localStorage.getItem('second-look:outbox')).length);
+  assert.equal(mock.posted.length, 1);
+  assertNoStudyData(mock.posted[0]);
+  assert.deepEqual(mock.records.map(r => [r.type, r.data.survey]),
+    [['classification', undefined], ['check_in', 'needs'], ['check_in', 'sims']]);
+  const [classification, needs, sims] = mock.records.map(r => r.data);
+  assert.deepEqual(needs.responses, { autonomy: 3, competence: 3, relatedness: 3 });
+  assert.equal(Object.values(sims.responses).filter(v => v === 5).length, 16);
+  for (const checkIn of [needs, sims]) {
+    assert.equal('scores' in checkIn, false, 'only raw answers are saved');
+    assert.equal(checkIn.classification_id, classification.classification_id);
+    assert.deepEqual(checkIn.session, classification.session);
+  }
+  await page.reload();
+  await page.waitForSelector('#state-review:not([hidden])');
+  assert.deepEqual(errors, [], 'nothing is left to ask');
+  await page.close();
+});
+
+test('live: leaving during the check-in keeps what was already sent', async () => {
+  const mock = mockPanoptes();
+  const { page } = await open('?project=123&workflow=456&gold=789', mock.setup, atThird());
+  await page.click('#submit-button');
+  await answerSurvey(page, 'needs', 3);
+  await page.waitForSelector('form[data-survey=sims]');
+  await page.click('#leave-button');
+  await page.click('#leave-confirm');
+  await page.waitForSelector('#state-finished:not([hidden])'); // the mock has one galaxy
+  await page.waitForFunction(() => !JSON.parse(localStorage.getItem('second-look:outbox')).length);
+  assert.deepEqual(mock.records.map(r => r.type), ['classification', 'check_in', 'withdrawal']);
+  await page.close();
+});
+
 test('a failed submission after the questionnaires does not ask them again', async () => {
   const mock = mockPanoptes({ failClassification: true });
   const { page } = await open('?project=123&workflow=456&gold=789', mock.setup, {
-    participant: enrolled({ session: { number: 1, position: 2, startedAt: Date.now(), lastAt: Date.now() } }), auth: SIGNED_IN,
+    ...atThird(),
   });
+  await page.click('#explain-button');
   await page.click('#submit-button');
-  await answerSurvey(page, 'needs', 5);
-  await answerSurvey(page, 'sims', 5);
+  await answerSurvey(page, 'explanation_influence', 5);
   await page.waitForSelector('#feedback.error');
   await page.click('#submit-button');
   await page.waitForFunction(() => !window.__secondLook.state.busy);
   assert.equal(mock.posted.length, 2);
   assert.equal(await page.isVisible('#state-review'), true, 'not asked again');
-  assert.equal(mock.records.length, 0, 'no study record without a classification');
+  assert.equal(mock.records.length, 0, 'no study record without a classification, and no check-in');
   await page.close();
 });
 

@@ -67,6 +67,9 @@ const studyLog = new StudyLog({
   storageKey: `${CONFIG.source}:outbox`,
   storage: localStore(),
 });
+/** Asked in this order, once per session. */
+const CHECK_IN = [NEEDS_SURVEY, SIMS_SURVEY];
+
 /** The study needs sign-in, and somewhere private to send the answers. */
 const studyAvailable = settings.demo || Boolean(CONFIG.study.serverUrl && CONFIG.oauthClientId);
 
@@ -529,18 +532,30 @@ function askSurvey(survey) {
   return runSurvey(showStudyScreen(), survey, { signal: leaving.signal });
 }
 
-/** Asks what is due after this decision. Answers stay on the subject. */
-async function askAfterDecision(place) {
+/** Asks about the explanations viewed for this decision. Answers stay on the subject. */
+async function askAfterDecision() {
   const { tracker, answers } = state.current;
   const viewed = tracker.explanationTypesViewed();
-  const due = {
-    ...(viewed.length ? { explanation_influence: followUpSurvey(viewed) } : {}),
-    ...(place.position === CONFIG.study.checkInAfter ? { needs: NEEDS_SURVEY, motivation: SIMS_SURVEY } : {}),
-  };
-  for (const [key, survey] of Object.entries(due)) {
-    if (participant.enrolled && !answers[key]) answers[key] = await askSurvey(survey);
+  if (viewed.length && !answers.explanation_influence) {
+    answers.explanation_influence = await askSurvey(followUpSurvey(viewed));
   }
   show('state-review');
+}
+
+/**
+ * The session's check-in on needs and motivation, if one is due. It is about the
+ * session and not one galaxy, so each questionnaire is a record of its own, saved
+ * as soon as it is answered.
+ */
+async function askCheckIn() {
+  for (const survey of CHECK_IN) {
+    const after = participant.enrolled && participant.checkInDue(survey.id);
+    if (!after) continue;
+    const result = await askSurvey(survey);
+    if (!result) return;
+    studyLog.add('check_in', participant.id, { ...result, ...after });
+    participant.setCheckIn(survey.id);
+  }
 }
 
 /**
@@ -576,7 +591,7 @@ async function submit({ talk = false } = {}) {
   setDecisionEnabled(false);
 
   const { subject, workflow, tracker, selected, gold, answers } = state.current;
-  const place = participant.nextPlace();
+  const place = participant.nextPlace(tracker.startedAt);
   const finishedAt = Date.now();
   if (talk) tracker.record('talk');
   const review = tracker.finish(selected);
@@ -587,7 +602,7 @@ async function submit({ talk = false } = {}) {
     assigned_workflow: String(state.workflow.id), // gold subjects are in a workflow of their own
   };
 
-  if (participant.enrolled) await askAfterDecision(place);
+  if (participant.enrolled) await askAfterDecision();
 
   const classification = buildClassification({
     project: state.project,
@@ -611,10 +626,11 @@ async function submit({ talk = false } = {}) {
   try {
     const classificationId = await source.submit(classification);
     // Checked now, because they may have left during a questionnaire.
+    const progress = participant.progress(place);
     const studyRecord = participant.enrolled ? studyLog.add('classification', participant.id, {
       classification_id: classificationId,
       ...classification.links,
-      ...participant.progress(place),
+      ...progress,
       ...context,
       started_at: classification.metadata.started_at,
       finished_at: classification.metadata.finished_at,
@@ -622,6 +638,9 @@ async function submit({ talk = false } = {}) {
       questionnaires: answers,
     }) : null;
     participant.recordClassification(place);
+    if (participant.enrolled && place.position === CONFIG.study.checkInAfter) {
+      participant.startCheckIn(CHECK_IN.map(survey => survey.id), { classification_id: classificationId, ...progress });
+    }
     if (settings.demo || settings.debug) {
       $('payload-json').textContent = JSON.stringify({
         to_zooniverse: classification,
@@ -635,6 +654,7 @@ async function submit({ talk = false } = {}) {
       ? 'Thanks! You agreed with the AI.'
       : `Thanks! You said it's ${LABEL_NAMES[selected] || selected}.`);
     setTimeout(async () => {
+      await askCheckIn();
       await advance();
       state.busy = false;
       // Last, so the Back button returns to the next subject.
@@ -845,6 +865,7 @@ async function init() {
   }
 
   await askIntake();
+  await askCheckIn();
   await advance();
 }
 

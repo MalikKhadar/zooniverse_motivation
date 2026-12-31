@@ -48,7 +48,9 @@ The six classes were set by the subject matter expert:
 - **Study flow (Malik, 25 December 2026; built).** Information sheet, eligibility
   (US resident, 18+), sign-in, then AIAS-4 and explanation familiarity. In each
   session (gaps of up to 60 minutes): the first galaxy is gold-labelled and
-  unassisted, and the needs items and SIMS follow the 3rd classification. Each
+  unassisted, and the needs items and SIMS follow the 3rd classification. Those two
+  are records of their own, not part of the classification (30 December 2026), and
+  only raw answers are saved, never averages. Each
   kind of explanation viewed gets an "inform your classification" question.
   People can leave at any time; they, and anyone not in the study, only classify.
   Details are in `README.md`, "The study".

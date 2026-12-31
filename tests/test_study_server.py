@@ -105,6 +105,10 @@ class StudyServerTest(unittest.TestCase):
         self.assertEqual(state["last"], {"at": "2026-12-25T11:00:00.000Z", "classification_number": 9, "session": session})
         self.assertIsNone(self.me("78")[1]["status"])
 
+        self.assertEqual(self.request(record(id="record-0006", participant=who, type="check_in",
+                                             data={"survey": "needs"}))[0], 201)
+        self.assertEqual(self.me("77")[1], state, "a check-in is neither intake nor a classification")
+
         self.request(record(id="record-0005", participant=who, type="withdrawal", data={}))
         self.assertEqual(self.me("77")[1]["status"], "withdrawn")
 

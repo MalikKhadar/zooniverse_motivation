@@ -1,9 +1,9 @@
 /**
- * Questionnaire definitions and scoring.
+ * Questionnaire definitions.
  *
- * Each survey is a set of Likert items on one shared scale. Items belong to a
- * subscale; a subscale score is the mean of its items after reverse-keyed
- * items are flipped (min + max − response).
+ * Each survey is a set of Likert items on one shared scale. `subscale` says
+ * which items belong together, for the analysis. Only the raw answers are saved;
+ * nothing is scored here. No item is reverse-keyed.
  */
 
 /**
@@ -39,20 +39,16 @@ export const EXPLANATION_TYPES = {
     familiarity: 'Confidence scores: how sure the AI is of each possible answer.',
     followUp: 'The scores showing how sure the AI was',
   },
-  examples_factual: {
-    familiarity: 'Similar examples of the AI’s answer: “it’s a ring, because it looks like these other rings”.',
-    followUp: 'The similar galaxies from the class the AI picked (“Why…?”)',
-  },
-  examples_counterfactual: {
-    familiarity: 'Similar examples of other answers: “here are the most similar shells, to compare”.',
-    followUp: 'The similar galaxies from other classes (“Why not…?”)',
+  examples: {
+    familiarity: 'Similar examples: images the AI learned from that look most like this one, to compare.',
+    followUp: 'The similar galaxies from the classes you opened',
   },
 };
 
 /** Familiarity with each kind of explanation, asked once after the AIAS-4. */
 export const FAMILIARITY_SURVEY = {
   id: 'explanation_familiarity',
-  version: '1',
+  version: '2',
   title: 'Explanations from AI',
   intro: 'AI systems can explain their answers in different ways. You may not have seen any of these before, and that’s fine.',
   stem: 'How familiar are you with each kind of explanation?',
@@ -75,7 +71,7 @@ export const FAMILIARITY_SURVEY = {
 export function followUpSurvey(viewed) {
   return {
     id: 'explanation_influence',
-    version: '1',
+    version: '2',
     title: 'About the explanations you just saw',
     intro: 'Thinking about the galaxy you just classified:',
     stem: 'To what extent did this explanation inform your classification?',
@@ -171,28 +167,6 @@ export const SIMS_SURVEY = {
   ].map(([text, subscale], index) => ({ id: `sims_${index + 1}`, text, subscale })),
 };
 
-function round(n) {
-  return Math.round(n * 1000) / 1000;
-}
-
 export function isComplete(survey, responses) {
   return survey.items.every(item => Number.isInteger(responses[item.id]));
-}
-
-export function scoreSurvey(survey, responses) {
-  const { min, max } = survey.scale;
-  const totals = {};
-  for (const item of survey.items) {
-    const value = responses[item.id];
-    if (!Number.isInteger(value) || value < min || value > max) {
-      throw new Error(`Missing or out-of-range answer for ${survey.id}.${item.id}`);
-    }
-    const keyed = item.reverse ? min + max - value : value;
-    (totals[item.subscale] ||= []).push(keyed);
-  }
-  const scores = {};
-  for (const [subscale, values] of Object.entries(totals)) {
-    scores[subscale] = round(values.reduce((a, b) => a + b, 0) / values.length);
-  }
-  return scores;
 }

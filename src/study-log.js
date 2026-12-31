@@ -44,7 +44,7 @@ export class StudyLog {
     try { this.storage?.setItem(this.storageKey, JSON.stringify(records)); } catch (_) {}
   }
 
-  /** `type` is 'consent', 'intake', 'classification' or 'withdrawal'. */
+  /** `type` is 'consent', 'intake', 'classification', 'check_in' or 'withdrawal'. */
   add(type, participant, data = {}) {
     const record = {
       id: randomId(), participant, type, created_at: new Date(this.clock()).toISOString(), data,

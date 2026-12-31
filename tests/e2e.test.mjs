@@ -55,7 +55,7 @@ test('demo: agree with the AI after viewing the explanation', async () => {
   assert.deepEqual(payload.annotations, [{ task: 'T0', value: CLASS_LABELS.indexOf(FIRST_LABEL) }]);
   assert.deepEqual(payload.links.subjects, [FIRST.id]);
   assert.deepEqual((await lastRecord(page)).data.questionnaires.explanation_influence.responses,
-    { saliency: 4, probabilities: 4, examples_factual: 4, examples_counterfactual: 4 });
+    { saliency: 4, probabilities: 4, examples: 4 });
   const { review } = (await lastRecord(page)).data;
   assert.equal(review.decision, 'accept');
   assert.equal(review.ai_label, FIRST_LABEL);

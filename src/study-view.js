@@ -24,7 +24,7 @@ export async function showInfoSheet(container, url, onSignIn) {
   const section = card(container, `
     <div class="info-sheet" id="info-sheet"></div>
     <div class="survey-footer">
-      <button type="button" class="secondary-button" id="decline-button">No thanks, just let me classify</button>
+      <button type="button" class="secondary-button" id="decline-button">I do not agree to take part, but still want to classify</button>
       <button type="button" class="primary-button" id="consent-button">I agree to take part</button>
     </div>`);
   section.querySelector('#info-sheet').append(...page.querySelector('main').childNodes);

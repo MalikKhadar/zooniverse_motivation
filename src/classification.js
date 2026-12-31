@@ -71,12 +71,10 @@ export class ReviewTracker {
   explanationTypesViewed() {
     if (this.firstExplanationAt === null) return [];
     const parts = this.prediction.explanationParts;
-    const own = this.prediction.label;
     return [
       parts.includes('saliency') && 'saliency',
       parts.includes('probabilities') && 'probabilities',
-      this.examplesViewed.includes(own) && 'examples_factual',
-      this.examplesViewed.some(label => label !== own) && 'examples_counterfactual',
+      this.examplesViewed.length > 0 && 'examples',
     ].filter(Boolean);
   }
 

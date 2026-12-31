@@ -1,11 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
-  <!-- Drawn schematic of a gravitational lens: a galaxy with arcs of a background galaxy around it. -->
-  <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.2"/></filter>
-  <filter id="softer" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="5"/></filter>
-  <ellipse cx="64" cy="64" rx="19" ry="17" opacity=".75" filter="url(#softer)"/>
-  <circle cx="64" cy="64" r="8" filter="url(#soft)"/>
-  <g fill="none" stroke="#000" stroke-linecap="round" filter="url(#soft)">
-    <path d="M36.8 89.4A38 38 0 0 1 44 32" stroke-width="8" opacity=".85"/>
-    <path d="M96.9 45A38 38 0 0 1 92.2 89.4" stroke-width="6" opacity=".65"/>
-  </g>
+  <!-- Drawn schematic of a gravitational lens: a round, hazy galaxy with the arc of a background galaxy close against it. -->
+  <filter id="edge" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3"/></filter>
+  <filter id="arc" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.6"/></filter>
+  <radialGradient id="core">
+    <stop offset="0" stop-opacity="1"/><stop offset=".35" stop-opacity=".85"/><stop offset=".7" stop-opacity=".35"/><stop offset="1" stop-opacity="0"/>
+  </radialGradient>
+  <path d="M70 13C90 11 109 28 113 50C118 76 104 96 82 106C66 116 46 118 30 104C12 90 9 66 16 46C24 24 46 14 70 13Z" opacity=".22" filter="url(#edge)"/>
+  <circle cx="70" cy="57" r="37" fill="url(#core)"/>
+  <!-- Crescents: thick in the middle, tapering to the ends. -->
+  <path d="M24 57C26 86 47 106 78 101C54 97 36 82 24 57Z" stroke="#000" stroke-width="3" stroke-linejoin="round" opacity=".85" filter="url(#arc)"/>
 </svg>

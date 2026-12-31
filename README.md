@@ -169,7 +169,8 @@ whether the person is taking part:
 ```
 
 **The study server** ([`server/`](server/README.md)) gets this for each classification by
-someone in the study, plus separate `consent`, `intake` and `withdrawal` records:
+someone in the study, plus separate `consent`, `intake`, `check_in` and `withdrawal`
+records:
 
 ```jsonc
 {
@@ -179,7 +180,7 @@ someone in the study, plus separate `consent`, `intake` and `withdrawal` records
     "classification_id": "123456",            // joins this to the Zooniverse export
     "project": "123", "workflow": "456", "subjects": ["901"],
     "classification_number": 5,
-    "session": { "number": 2, "position": 3, "started_at": "…" },
+    "session": { "number": 2, "position": 3, "started_at": "…" },  // when its first galaxy came on screen
     "unassisted": false, "gold": false, "assigned_workflow": "456",
     "started_at": "…", "finished_at": "…",
     "review": {                               // everything in ai_review, and:
@@ -201,8 +202,7 @@ someone in the study, plus separate `consent`, `intake` and `withdrawal` records
       ]
     },
     "questionnaires": {
-      "explanation_influence": { … },         // only when an explanation was viewed
-      "needs": { … }, "motivation": { … }     // only on the 3rd classification of a session
+      "explanation_influence": { … }          // only when an explanation was viewed
     }
   }
 }
@@ -234,7 +234,9 @@ prediction the volunteer was judging.
    - the first galaxy comes from the gold workflow and is classified without the
      AI. If someone returns after a longer gap, the galaxy on screen is swapped
      for one of these;
-   - after the 3rd classification come the needs check-in and the SIMS.
+   - after the 3rd classification come the needs check-in and the SIMS. Each is a
+     `check_in` record of its own, saved once answered. Reloading the page asks
+     whichever is left, unless the session has lapsed.
 5. **After any classification where explanations were viewed**, one question per
    kind viewed: "To what extent did this explanation inform your classification?"
 
@@ -246,13 +248,16 @@ study** is in the header at all times, also during a questionnaire.
 | Questionnaire | Scale | Source |
 |---|---|---|
 | AIAS-4, 4 items | 1–10 | Grassini (2023), published wording |
-| Explanation familiarity, 4 items | 1–5 | Written for this study |
-| Explanation influence, 1–4 items | 1–5 | Written for this study |
+| Explanation familiarity, 3 items | 1–5 | Written for this study |
+| Explanation influence, 1–3 items | 1–5 | Written for this study |
 | Needs (autonomy, competence, relatedness), 3 items | 1–7 | Single-item needs measures, reworded in the past tense |
 | SIMS, 16 items | 1–7 | Guay, Vallerand & Blanchard (2000), as reprinted in Standage et al. (2003) |
 
 The questionnaires are in [`src/surveys.js`](src/surveys.js), and the timing is in
-`CONFIG.study`. Scores are the mean of a subscale's items.
+`CONFIG.study`. Only the raw answers are saved, so
+scoring is part of the analysis. `subscale` in that file says which items belong
+together. For SIMS: intrinsic is items 1, 5, 9, 13; identified 2, 6, 10, 14;
+external 3, 7, 11, 15; amotivation 4, 8, 12, 16. No item is reverse-keyed.
 
 **The gold workflow** (`CONFIG.goldWorkflowId` or `?gold=`) holds the
 expert-labelled galaxies and needs the same question task. Never put the expert's

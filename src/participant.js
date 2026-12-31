@@ -23,6 +23,7 @@ const blank = () => ({
   intake: {}, // questionnaire ID → true once answered
   classificationCount: 0,
   session: null, // { number, position, startedAt, lastAt }
+  checkIn: null, // the check-in still to answer: { surveys: [IDs], after: what it follows }
 });
 
 export class Participant {
@@ -106,6 +107,7 @@ export class Participant {
     this.data.status = status;
     this.data.consent = null;
     this.data.intake = {};
+    this.data.checkIn = null;
     this.save();
   }
 
@@ -119,13 +121,16 @@ export class Participant {
     this.save();
   }
 
-  /** Where the next classification falls: its session, and its position in it. */
-  nextPlace() {
+  /**
+   * Where the next classification falls: its session, and its position in it.
+   * A new session starts at `shownAt`, when its first galaxy came on screen.
+   */
+  nextPlace(shownAt = this.clock()) {
     this.data = this.load() || this.data; // another tab may have moved on
     const now = this.clock();
     const { session } = this.data;
     if (!session || now - session.lastAt > this.sessionGapMs) {
-      return { number: (session?.number || 0) + 1, position: 1, startedAt: now };
+      return { number: (session?.number || 0) + 1, position: 1, startedAt: shownAt };
     }
     return { number: session.number, position: session.position + 1, startedAt: session.startedAt };
   }
@@ -133,6 +138,24 @@ export class Participant {
   recordClassification(place = this.nextPlace()) {
     this.data.session = { ...place, lastAt: this.clock() };
     this.data.classificationCount += 1;
+    this.save();
+  }
+
+  /** Remembers a check-in, so that reloading the page doesn't skip it. */
+  startCheckIn(surveys, after) {
+    this.data.checkIn = { surveys, after };
+    this.save();
+  }
+
+  /** What `survey` follows if it is still to be answered in this session, else null. */
+  checkInDue(survey) {
+    if (this.nextPlace().position === 1) return null; // too long ago
+    return this.data.checkIn?.surveys.includes(survey) ? this.data.checkIn.after : null;
+  }
+
+  setCheckIn(survey) {
+    const { checkIn } = this.data;
+    if (checkIn) checkIn.surveys = checkIn.surveys.filter(id => id !== survey);
     this.save();
   }
 

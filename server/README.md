@@ -52,6 +52,13 @@ location /study/ {
 }
 ```
 
+To update the server later, copy the new `study_server.py` over the old one and
+restart it. The records and the key stay as they are:
+
+```bash
+sudo cp study_server.py /opt/second-look/ && sudo systemctl restart second-look-study
+```
+
 Then set `CONFIG.study.serverUrl` in `src/config.js` to `https://YOUR-HOST/study`.
 
 **Check it from off campus** (a phone on mobile data works). Opening
@@ -72,7 +79,8 @@ Each line is one record. Group by `participant` (the pseudonym) and sort by
 |---|---|
 | `consent` | Information sheet version and time of agreement |
 | `intake` | One questionnaire: AIAS-4 or explanation familiarity |
-| `classification` | Session, decision, timings, clicks and any questionnaires, with the Zooniverse `classification_id` |
+| `classification` | Session, decision, timings, clicks and the questions about explanations, with the Zooniverse `classification_id` |
+| `check_in` | One questionnaire: needs or SIMS (`survey`), with the session and the `classification_id` it came after |
 | `withdrawal` | Empty: the person left the study |
 
 Join `classification_id` to the Zooniverse export to connect the two. That export

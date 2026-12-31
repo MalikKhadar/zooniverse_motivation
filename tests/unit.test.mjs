@@ -5,7 +5,7 @@ import { ReviewTracker, buildClassification, answerIndex } from '../src/classifi
 import { Auth, PanoptesClient } from '../src/panoptes.js';
 import { CONFIG, LABEL_NAMES, CLASS_LABELS } from '../src/config.js';
 import { DEMO_SUBJECTS } from '../src/demo.js';
-import { AIAS4_SURVEY, NEEDS_SURVEY, SIMS_SURVEY, followUpSurvey, scoreSurvey, isComplete } from '../src/surveys.js';
+import { AIAS4_SURVEY, NEEDS_SURVEY, SIMS_SURVEY, followUpSurvey, isComplete } from '../src/surveys.js';
 import { Participant } from '../src/participant.js';
 import { StudyLog } from '../src/study-log.js';
 
@@ -239,20 +239,13 @@ const answerAll = (survey, value) => Object.fromEntries(survey.items.map(i => [i
 
 test('AIAS-4 has four items on a 10-point scale', () => {
   assert.equal(AIAS4_SURVEY.items.length, 4);
-  assert.deepEqual(scoreSurvey(AIAS4_SURVEY, { life: 10, work: 9, future_use: 8, humanity: 1 }), { attitude: 7 });
+  assert.deepEqual([AIAS4_SURVEY.scale.min, AIAS4_SURVEY.scale.max], [1, 10]);
 });
 
 test('SIMS has four items for each kind of motivation', () => {
-  const responses = Object.fromEntries(SIMS_SURVEY.items.map((item, i) => [item.id, (i % 4) + 1]));
   assert.equal(SIMS_SURVEY.items.length, 16);
-  assert.deepEqual(scoreSurvey(SIMS_SURVEY, responses), { intrinsic: 1, identified: 2, external: 3, amotivation: 4 });
-});
-
-test('reverse-keyed items are flipped', () => {
-  const survey = { id: 's', scale: { min: 1, max: 7 }, items: [
-    { id: 'a', subscale: 'x' }, { id: 'b', subscale: 'x', reverse: true },
-  ] };
-  assert.deepEqual(scoreSurvey(survey, { a: 7, b: 1 }), { x: 7 });
+  const kinds = ['intrinsic', 'identified', 'external', 'amotivation'];
+  assert.deepEqual(SIMS_SURVEY.items.map(i => i.subscale), [...kinds, ...kinds, ...kinds, ...kinds]);
 });
 
 test('follow-ups cover only the kinds of explanation viewed', () => {
@@ -263,8 +256,9 @@ test('follow-ups cover only the kinds of explanation viewed', () => {
   t.openExplanation();
   assert.deepEqual(t.explanationTypesViewed(), ['saliency']);
   t.openExamples('shell');
-  assert.deepEqual(t.explanationTypesViewed(), ['saliency', 'examples_counterfactual']);
-  assert.deepEqual(followUpSurvey(t.explanationTypesViewed()).items.map(i => i.id), ['saliency', 'examples_counterfactual']);
+  t.openExamples('ring');
+  assert.deepEqual(t.explanationTypesViewed(), ['saliency', 'examples'], 'every class counts as one kind');
+  assert.deepEqual(followUpSurvey(t.explanationTypesViewed()).items.map(i => i.id), ['saliency', 'examples']);
 });
 
 test('without a prediction the decision is unassisted', () => {
@@ -275,19 +269,16 @@ test('without a prediction the decision is unassisted', () => {
   assert.equal(review.ai_label, null);
 });
 
-test('needs check-in scores each item as its own need', () => {
+test('needs check-in has one item for each need', () => {
   assert.deepEqual(NEEDS_SURVEY.items.map(i => i.subscale), ['autonomy', 'competence', 'relatedness']);
   assert.equal(Object.keys(NEEDS_SURVEY.scale.anchors).length, 7);
-  assert.deepEqual(scoreSurvey(NEEDS_SURVEY, { autonomy: 6, competence: 3, relatedness: 1 }),
-    { autonomy: 6, competence: 3, relatedness: 1 });
 });
 
-test('incomplete or out-of-range answers are rejected', () => {
+test('a questionnaire is complete once every item is answered', () => {
   const partial = answerAll(NEEDS_SURVEY, 4);
   delete partial.relatedness;
   assert.equal(isComplete(NEEDS_SURVEY, partial), false);
-  assert.throws(() => scoreSurvey(NEEDS_SURVEY, partial), /relatedness/);
-  assert.throws(() => scoreSurvey(NEEDS_SURVEY, { ...answerAll(NEEDS_SURVEY, 4), autonomy: 9 }), /autonomy/);
+  assert.equal(isComplete(NEEDS_SURVEY, answerAll(NEEDS_SURVEY, 4)), true);
 });
 
 test('a gap of more than 60 minutes starts a new session', () => {

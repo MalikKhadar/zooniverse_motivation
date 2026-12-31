@@ -33,7 +33,7 @@ from contextlib import closing
 from datetime import datetime, timezone
 
 MAX_BYTES = 64 * 1024
-TYPES = {"consent", "intake", "classification", "withdrawal"}
+TYPES = {"consent", "intake", "classification", "check_in", "withdrawal"}
 ID_PATTERN = re.compile(r"[A-Za-z0-9-]{8,64}")
 
 SCHEMA = """
