@@ -1,9 +1,15 @@
-"""Upload the galaxies made by model/explain_colab.ipynb to Zooniverse.
+"""Upload the galaxies to Zooniverse, and make the AI's answers ready for the study server.
 
     python3 scripts/upload_subjects.py FOLDER                 # only checks the folder
     python3 scripts/upload_subjects.py FOLDER --project 123 --workflow 456 --gold-workflow 789
 
-FOLDER holds the images and two manifests. Image columns are paths inside it.
+FOLDER is made by model/explain_colab.ipynb. It holds the images and two manifests.
+Image columns are paths inside it.
+
+Zooniverse gets only the galaxies. The AI's answers go in FOLDER/answers/MODEL, one
+JSON file and one heat map per galaxy, to be copied to the study server (see
+server/README.md). For a new model version, run this again: the galaxies are
+already there, so it only makes the answers.
 
 manifest.csv: the galaxies shown with the AI, one per row
     id, name, ra, dec
@@ -17,7 +23,7 @@ manifest.csv: the galaxies shown with the AI, one per row
 gold_manifest.csv: the expert-labelled galaxies
     id, name, base_image, minmask_image, ra, dec
     They have no expert label here, because anyone can read what is on Zooniverse.
-    They are uploaded first, so that Zooniverse hosts them for the AI's examples.
+    The AI's similar examples are shown from their images on Zooniverse.
 
 Nothing here can make a workflow active, and it stops if one already is.
 If it is interrupted, run it again: galaxies that are already there are skipped.
@@ -30,13 +36,16 @@ import csv
 import getpass
 import json
 import os
+import re
+import shutil
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 GOLD_SET = "Second Look gold galaxies"
+AI_SET = "Second Look galaxies"
 BATCH = 50
 CONFIDENCE = "confidence_"
-IMAGES = ("base_image", "minmask_image", "heatmap_image")
+IMAGES = ("base_image", "minmask_image")  # what Zooniverse gets, in this order
 GOLD_COLUMNS = ("id", "name", "base_image", "minmask_image", "ra", "dec")
 COLUMNS = GOLD_COLUMNS + ("heatmap_image", "model", "prediction", "factuals", "counterfactuals")
 
@@ -78,7 +87,7 @@ def problems(folder, rows, gold):
         if row["id"] in seen:
             bad("this ID is used twice")
         seen.add(row["id"])
-        for column in IMAGES:
+        for column in (*IMAGES, "heatmap_image"):
             if row.get(column) and not (folder / row[column]).is_file():
                 bad(f"{column} not found: {row[column]}")
         try:
@@ -101,22 +110,32 @@ def problems(folder, rows, gold):
     return found
 
 
-def gold_metadata(row):
+def metadata(row):
     return {k: row[k] for k in ("id", "name", "ra", "dec")}
 
 
-def ai_metadata(row, gold_urls):
-    """Subject metadata in the form src/ai.js reads. '#' hides a field from volunteers."""
+def answer(row, gold_urls):
+    """The AI's answer for one galaxy, in the form src/ai.js reads."""
     values = confidences(row)
     return {
-        **gold_metadata(row),
         "#ai_label": row["prediction"],
-        "#ai_confidence": str(values[row["prediction"]]),
-        "#ai_probabilities": json.dumps(values),
-        "#ai_saliency": str(IMAGES.index("heatmap_image")),  # its place among the subject's images
-        "#ai_examples": json.dumps([{"url": gold_urls[i], "label": label, "id": i} for label, i in examples(row)]),
+        "#ai_confidence": values[row["prediction"]],
+        "#ai_probabilities": values,
+        "#ai_saliency": f"{row['id']}.png",
+        "#ai_examples": [{"url": gold_urls[i], "label": label, "id": i} for label, i in examples(row)],
         "#ai_model": row["model"],
     }
+
+
+def write_answers(folder, rows, gold_urls):
+    """One JSON file and one heat map per galaxy, in a folder named after the model."""
+    out = folder / "answers" / rows[0]["model"]
+    shutil.rmtree(out, ignore_errors=True)
+    out.mkdir(parents=True)
+    for row in rows:
+        (out / f"{row['id']}.json").write_text(json.dumps(answer(row, gold_urls)), encoding="utf-8")
+        shutil.copyfile(folder / row["heatmap_image"], out / f"{row['id']}.png")
+    print(f"The AI's answers for {len(rows)} galaxies are in {out}")
 
 
 def check_workflow(workflow, project_id):
@@ -156,7 +175,7 @@ def check_images(client, subject_set):
     print(f"  all {len(images)} images are there")
 
 
-def upload_set(client, folder, project, name, rows, metadata):
+def upload_set(client, folder, project, name, rows):
     existing = [s for s in client.SubjectSet.where(project_id=project.id) if s.display_name == name]
     if existing:
         subject_set = existing[0]
@@ -175,8 +194,7 @@ def upload_set(client, folder, project, name, rows, metadata):
                 subject = client.Subject()
                 subject.links.project = project
                 for column in IMAGES:
-                    if row.get(column):
-                        subject.add_location(str(folder / row[column]))
+                    subject.add_location(str(folder / row[column]))
                 subject.metadata.update(metadata(row))
                 subject.save()
                 subjects.append(subject)
@@ -194,10 +212,9 @@ def upload(client, folder, rows, gold, args):
     for workflow in targets.values():
         check_workflow(workflow, args.project)
 
-    gold_set = upload_set(client, folder, project, GOLD_SET, gold, gold_metadata)
-    gold_urls = uploaded(client, gold_set)
-    name = f"Second Look predictions: {rows[0]['model']}"
-    ai_set = upload_set(client, folder, project, name, rows, lambda row: ai_metadata(row, gold_urls))
+    gold_set = upload_set(client, folder, project, GOLD_SET, gold)
+    ai_set = upload_set(client, folder, project, AI_SET, rows)
+    write_answers(folder, rows, uploaded(client, gold_set))
 
     for kind, subject_set in (("ai", ai_set), ("gold", gold_set)):
         if kind in targets:
@@ -224,6 +241,8 @@ def main(argv=None):
     found = problems(args.folder, rows, gold)
     if len({row["model"] for row in rows}) > 1:
         found.append("manifest.csv mixes predictions from different models")
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]*", rows[0]["model"]):
+        found.append("the model name can only have letters, numbers and hyphens")
     if found:
         raise SystemExit("\n".join(found[:20] + [f"{len(found)} problems. Nothing was uploaded."]))
     print(f"The folder is ready: {len(rows)} galaxies with predictions, {len(gold)} gold galaxies")

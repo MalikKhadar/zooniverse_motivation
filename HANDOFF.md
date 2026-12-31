@@ -85,7 +85,12 @@ The six classes were set by the subject matter expert:
   class, and the IDs of its nearest examples. Columns: `scripts/upload_subjects.py`.
 - **No Prolific (Malik, 29 December 2026).** This project doesn't use it, and it
   isn't in the IRB. Ignore the older Prolific plans elsewhere in this file.
-- **Conditions are assigned at random** (Malik, 29 December 2026; not built).
+- **Conditions are assigned at random** (Malik, 29 December 2026; built 31
+  December). The study server does it when someone joins, keeps the two groups level
+  in size, and never tells the page the group, only the model version. The version
+  is recorded but **never shown to volunteers** (Malik, 31 December 2026).
+- **Don't keep anything about participants only in the browser** (Malik, 31
+  December 2026). The study server is the source; the browser has a copy.
 - **To do later:** the tutorial that the information sheet mentions.
 - **To do later:** let volunteers see the minmask image (Malik, 29 December
   2026: probably yes, not urgent). It's uploaded as each subject's second image.
@@ -137,20 +142,12 @@ The app is static HTML, CSS and ES modules, with no build step.
   client ID in `CONFIG.oauthClientId`. Without it there is no study. Signed-in classifications carry the Zooniverse username in exports.
 - **Talk:** "Done & Talk" submits, then opens the galaxy's Talk page. It replaced
   a link that let people read Talk before answering.
-- **The model output is read from subject metadata.** No model runs in the
-  browser:
-
-  | Key | Content |
-  |---|---|
-  | `#ai_label` | predicted class (required) |
-  | `#ai_confidence` | e.g. `0.91` |
-  | `#ai_probabilities` | JSON `{"ring":0.88,"shell":0.07,…}` |
-  | `#ai_saliency` | index into the subject's `locations` (an uploaded PNG), or a URL |
-  | `#ai_examples` | JSON `[{"url":"…","label":"ring"}, …]`, a few nearest training galaxies per class |
-  | `#ai_model` | model or checkpoint name |
-
-  `scripts/upload_subjects.py` uploads subjects from a CSV in this format,
-  using `panoptes-client`; see `scripts/example_predictions.csv`.
+- **The AI's answers come from the study server (Malik, 31 December 2026; built).**
+  Zooniverse only has the galaxies: base and minmask images, ID, name, RA, Dec.
+  The server has a folder per model version with a JSON file and a heat map for
+  each galaxy ID. The fields are in `README.md`, step 2. No model runs in the browser.
+  If the server is down, the page says the AI can't be reached; it must never show
+  galaxies without the AI instead, because that changes what participants experience.
 - **Explanation modes:**
   - `?xai=on-request` (the default) opens the explanation behind a button.
   - `?xai=always` shows it from the start.
@@ -165,12 +162,12 @@ The app is static HTML, CSS and ES modules, with no build step.
 | `index.html`, `styles.css` | Page and styles |
 | `src/app.js` | Main loop: load, review, submit, check-ins |
 | `src/config.js` | Everything a team is meant to change |
-| `src/ai.js` | Parses the AI metadata |
+| `src/ai-server.js`, `src/ai.js` | Gets the AI's answers from the study server, and parses them |
 | `src/classification.js` | Interaction tracking and the classification payload |
 | `src/panoptes.js` | Panoptes API client and OAuth |
 | `src/participant.js` | Enrolment, intake answers and sessions (`localStorage`, per account) |
 | `src/surveys.js`, `src/survey-view.js` | Questionnaires |
-| `src/study-log.js`, `server/` | Sending study records, and the server that stores them |
+| `src/study-log.js`, `server/` | Sending study records, and the server that stores them, assigns groups and has the AI's answers |
 | `src/study-view.js`, `information-sheet.html` | Information sheet, eligibility and sign-in screens |
 | `src/demo.js`, `src/demo-data.js` | Demo subjects (`demo-data.js` is generated) |
 | `scripts/` | Subject upload, demo generation, class silhouettes |
@@ -181,7 +178,7 @@ The app is static HTML, CSS and ES modules, with no build step.
 ```bash
 npm install
 npm start                          # http://localhost:8080
-npm test                           # 58 tests, unit + browser; all pass as of this handoff
+npm test                           # 66 tests, unit + browser; all pass as of this handoff
 python -m unittest discover tests  # upload script and study server
 ```
 
@@ -305,34 +302,36 @@ run, set `TRIAL = False`; the upload keeps the 24 and adds the rest.
   the project and workflow IDs. The workflow needs a
   single-answer question task `T0` whose answers are the six classes, in config
   order.
+- It also saves the AI's answers as a zip, to put on the study server
+  (`server/README.md`, "Model versions"). The 24 trial galaxies from 30 December
+  (subject set 149228) were uploaded with the AI's answers inside; unlink that set.
 - Then open the app with `?project=…&workflow=…`.
 - **Never put the expert's true labels, or which predictions are deliberately
   wrong, in subject metadata.** Metadata is publicly readable through the API.
   The `#` prefix only hides fields in Zooniverse's own interface.
 
-### Step 5: The dynamic condition (not built)
+### Step 5: The dynamic condition
 
-The labels participants submit are periodically used to fine-tune the model.
-Each update then repeats the same cycle:
+**Built (31 December 2026):** group assignment, and model versions on the study
+server. Changing `dynamic` in the server's `versions.json` gives that group a new
+version from each person's next session.
 
-1. Export the new classifications from Zooniverse.
-2. Fine-tune the model on them.
-3. Regenerate the predictions and explanations.
-4. Give them to the dynamic condition only. The static condition keeps the
-   original model's output.
+**Not built:** the notebook for steps 1 and 2 below. Each update repeats this cycle:
 
-Subject metadata holds **one** prediction per subject, and later models don't
-exist at launch, so the two conditions need separate sources. **Proposed, not yet
-confirmed by Malik:** two Zooniverse workflows, Static and Dynamic, with the same
-galaxies uploaded to each. Every update uploads a new batch of galaxies to both.
-This needs no server. The earlier idea was to serve predictions from the UMN VM.
+1. Export the new classifications from Zooniverse, and combine them into one label
+   per galaxy.
+2. Fine-tune with the same settings. Score every version on the same 64 test galaxies.
+3. Run `model/explain_colab.ipynb` for the galaxies that still need labels.
+4. Put the new folder on the study server and point `dynamic` at it.
 
-The app needs new code:
+**To settle with the collaborator:** how many people classify each galaxy, what
+counts as agreement, what happens to galaxies without it, how often to update,
+whether only the dynamic group's labels are used, whether the groups share
+galaxies (one workflow or two), and whether each update starts from the original
+Zoobot (suggested) or the previous version.
 
-- assign a condition per participant;
-- work out the study day;
-- fetch or select the matching prediction;
-- record the condition and checkpoint in each classification.
+Volunteers see the AI's answer before labelling, so its mistakes can end up in its
+own training data. That is a limitation to report.
 
 ## 6. Notes from earlier discussions
 
@@ -368,8 +367,7 @@ The app needs new code:
   - recording Prolific IDs from Prolific's URL parameters
     (`PROLIFIC_PID`, `STUDY_ID`, `SESSION_ID`);
   - daily quota tracking and the completion redirect to Prolific;
-  - condition assignment;
-  - prediction selection by day (step 5).
+  - the notebook that turns volunteers' labels into the next model (step 5).
 
 ## 7. Conventions
 

@@ -87,7 +87,7 @@ class UploadTest(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.folder = Path(temp.name)
         for row in [*GOLD, GALAXY]:
-            for column in upload_subjects.IMAGES:
+            for column in (*upload_subjects.IMAGES, "heatmap_image"):
                 if column in row:
                     path = self.folder / row[column]
                     path.parent.mkdir(exist_ok=True)
@@ -104,18 +104,24 @@ class UploadTest(unittest.TestCase):
     def test_uploads_both_sets_and_links_them(self):
         zoo = FakeZooniverse()
         self.run_upload(zoo)
-        self.assertEqual(zoo.linked, {"7": ["Second Look predictions: v1"], "8": [upload_subjects.GOLD_SET]})
+        self.assertEqual(zoo.linked, {"7": [upload_subjects.AI_SET], "8": [upload_subjects.GOLD_SET]})
         gold, ai = zoo.sets
         self.assertEqual(gold.subjects[0].metadata, {"id": "SL0001", "name": "G1", "ra": "10.5", "dec": "-3.2"})
         subject = ai.subjects[0]
         self.assertEqual([next(iter(x.values())).split("/")[-1] for x in subject.locations],
-                         ["n3.jpg", "n3.jpg", "SL0003.png"])
-        self.assertEqual(subject.metadata["#ai_saliency"], "2")
-        self.assertEqual(subject.metadata["#ai_confidence"], "0.7")
-        self.assertEqual(json.loads(subject.metadata["#ai_examples"]), [
-            {"url": "https://zoo.example/g1.jpg", "label": "ring", "id": "SL0001"},
-            {"url": "https://zoo.example/g2.jpg", "label": "shell", "id": "SL0002"},
-        ])
+                         ["n3.jpg", "n3.jpg"])
+        self.assertEqual(set(subject.metadata), {"id", "name", "ra", "dec"}, "nothing from the AI goes to Zooniverse")
+
+    def test_makes_the_answers_for_the_study_server(self):
+        self.run_upload(FakeZooniverse())
+        out = self.folder / "answers" / "v1"
+        self.assertEqual(sorted(p.name for p in out.iterdir()), ["SL0003.json", "SL0003.png"])
+        self.assertEqual(json.loads((out / "SL0003.json").read_text()), {
+            "#ai_label": "ring", "#ai_confidence": 0.7, "#ai_probabilities": {"ring": 0.7, "shell": 0.3},
+            "#ai_saliency": "SL0003.png", "#ai_model": "v1", "#ai_examples": [
+                {"url": "https://zoo.example/g1.jpg", "label": "ring", "id": "SL0001"},
+                {"url": "https://zoo.example/g2.jpg", "label": "shell", "id": "SL0002"},
+            ]})
 
     def test_running_again_uploads_nothing_twice(self):
         zoo = FakeZooniverse()

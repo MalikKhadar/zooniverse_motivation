@@ -4,7 +4,8 @@ Receives the study data from Second Look and keeps it on the UMN VM. Zooniverse
 only gets the classifications.
 
 `study_server.py` accepts records at `/study/records` and stores them in SQLite.
-Nobody can read the records over the web.
+Nobody can read the records over the web. It also assigns people to groups, and
+serves the AI's answers for every model version.
 
 ## Pseudonyms
 
@@ -66,13 +67,35 @@ Then set `CONFIG.study.serverUrl` in `src/config.js` to `https://YOUR-HOST/study
 
 If the page moves, change `STUDY_ORIGINS` in the service file to its new origin.
 
+## Model versions
+
+The AI's answers are in `/opt/second-look/models`, one folder per version, and
+`versions.json` says which version each group gets. The explanation notebook makes the
+folder as a zip, such as `second-look-v2.zip`. To add one, copy the zip to the VM, then:
+
+```bash
+sudo mkdir -p /opt/second-look/models
+sudo python3 -m zipfile -e second-look-v2.zip /opt/second-look/models/
+echo '{"static": "second-look-v2", "dynamic": "second-look-v2"}' | sudo tee /opt/second-look/models/versions.json
+sudo chmod -R a+rX /opt/second-look/models
+```
+
+No restart is needed. People get a new version from their next session. Keep the
+old folders: sessions already under way still use them. `static` should never change
+during the study; people outside the study get it too.
+
+**Groups.** Someone is put in a group the first time the page asks about them after
+they agreed to take part: the smaller group, or a random one if the two are level.
+It is kept in the `groups` table, and the export adds it to every record as `group`.
+The page is never told the group.
+
 ## Get the data
 
 ```bash
 sudo STUDY_DB=/var/lib/second-look/study.db python3 /opt/second-look/study_server.py export > records.jsonl
 ```
 
-Each line is one record. Group by `participant` (the pseudonym) and sort by
+Each line is one record, with the person's `group` (static or dynamic). Group by `participant` (the pseudonym) and sort by
 `created_at` to follow one person over time:
 
 | `type` | `data` |
@@ -88,6 +111,21 @@ has usernames, so the joined file identifies people. Keep it as private as the d
 
 The sending address is public, so anyone could post made-up records. Drop any
 whose `classification_id` isn't in the Zooniverse export.
+
+## Clear the test data before opening
+
+This permanently deletes **every** record and group. It stops if there are records
+from more than one person.
+
+```bash
+sudo python3 -c "
+import sqlite3
+db = sqlite3.connect('/var/lib/second-look/study.db')
+people = db.execute('SELECT COUNT(DISTINCT participant) FROM records').fetchone()[0]
+if people > 1: raise SystemExit(f'Stopped: records from {people} people. Nothing deleted.')
+print('Deleted', db.execute('DELETE FROM records').rowcount, 'records and', db.execute('DELETE FROM groups').rowcount, 'groups')
+db.commit()"
+```
 
 ## Back it up
 

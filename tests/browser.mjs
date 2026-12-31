@@ -51,10 +51,11 @@ export const midSession = (overrides = {}) => ({
   ...overrides,
 });
 
-/** Both intake questionnaires already answered. */
-export const enrolled = (overrides = {}) => midSession({
+/** Both intake questionnaires already answered, and a model version chosen for the session. */
+export const enrolled = ({ session, ...overrides } = {}) => midSession({
   status: 'enrolled', consent: { info_sheet_version: '1' }, consentSent: true,
   intake: { aias4: true, explanation_familiarity: true }, ...overrides,
+  session: session === null ? null : { model: 'group-model', ...midSession().session, ...session },
 });
 
 export const SIGNED_IN = { token: 'tok', expiresAt: Date.now() + 7_200_000, login: 'someone', userId: '77' };
@@ -86,8 +87,9 @@ const lastSent = async page => JSON.parse(await page.textContent('#payload-json'
 export const lastPayload = async page => (await lastSent(page)).to_zooniverse;
 export const lastRecord = async page => (await lastSent(page)).to_study_server;
 
-export function mockPanoptes({ failClassification = false, serverUrl = STUDY_URL, clientId = 'client-1', studyServerUp = () => true, studyState = {} } = {}) {
+export function mockPanoptes({ failClassification = false, serverUrl = STUDY_URL, clientId = 'client-1', studyServerUp = () => true, modelsUp = () => true, studyState = {} } = {}) {
   const posted = [];
+  const asked = []; // which of the AI's files the page asked for
   const records = []; // what the study server received
   const json = (route, body, status = 200) =>
     route.fulfill({ status, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(body) });
@@ -103,8 +105,18 @@ export function mockPanoptes({ failClassification = false, serverUrl = STUDY_URL
     await page.route(`${STUDY_URL}/me`, async (route) => {
       if (!studyServerUp()) return route.abort();
       return route.fulfill({ headers: cors, contentType: 'application/json', body: JSON.stringify({
-        participant: PSEUDONYM, status: null, consent: null, intake: [], last: null, ...studyState,
+        participant: PSEUDONYM, status: null, consent: null, intake: [], last: null,
+        model: studyState.status === 'enrolled' || records.some(r => r.type === 'consent') ? 'group-model' : null, ...studyState,
       }) });
+    });
+    await page.route(`${STUDY_URL}/models/**`, async (route) => {
+      if (!modelsUp()) return route.abort();
+      const path = new URL(route.request().url()).pathname.replace('/study/models/', '');
+      asked.push(path);
+      if (path.endsWith('.png')) return route.fulfill({ body: await readFile(join(ROOT, 'demo', 'morphology', 'ring1-saliency.png')) });
+      if (path === 'current') return json(route, { model: 'public-model' });
+      if (!path.endsWith('/SL0901.json')) return json(route, { error: 'not found' }, 404);
+      return json(route, { '#ai_label': 'ring', '#ai_confidence': 0.66, '#ai_saliency': 'SL0901.png', '#ai_model': path.split('/')[0] });
     });
     await page.route(`${STUDY_URL}/records`, async (route) => {
       if (!studyServerUp()) return route.abort();
@@ -139,9 +151,9 @@ export function mockPanoptes({ failClassification = false, serverUrl = STUDY_URL
       }
       if (url.pathname === '/api/subjects/queued') {
         return json(route, { subjects: [
-          { id: '900', locations: [{ 'image/jpeg': 'https://cdn.test/a.jpg' }], metadata: { note: 'no prediction' } },
-          { id: '901', locations: [{ 'image/jpeg': 'https://cdn.test/b.jpg' }, { 'image/png': 'https://cdn.test/b-heat.png' }],
-            metadata: { '#ai_label': 'ring', '#ai_confidence': '66', '#ai_saliency': '1' } },
+          { id: '900', locations: [{ 'image/jpeg': 'https://cdn.test/a.jpg' }], metadata: { id: 'SL0900' } }, // the AI has no answer for this one
+          { id: '901', locations: [{ 'image/jpeg': 'https://cdn.test/b.jpg' }, { 'image/jpeg': 'https://cdn.test/b-minmask.jpg' }],
+            metadata: { id: 'SL0901' } },
         ] });
       }
       if (url.pathname === '/api/classifications' && req.method() === 'POST') {
@@ -153,11 +165,10 @@ export function mockPanoptes({ failClassification = false, serverUrl = STUDY_URL
       return json(route, { errors: [{ message: `unmocked ${url.pathname}` }] }, 404);
     });
     await page.route('https://cdn.test/**', async (route) => {
-      const name = route.request().url().endsWith('heat.png') ? 'ring1-saliency.png' : 'ring1.jpg';
-      route.fulfill({ body: await readFile(join(ROOT, 'demo', 'morphology', name)) });
+      route.fulfill({ body: await readFile(join(ROOT, 'demo', 'morphology', 'ring1.jpg')) });
     });
   };
-  return { posted, records, setup };
+  return { posted, records, asked, setup };
 }
 
 /** Answers every item with `value` and submits. */

@@ -35,8 +35,9 @@ export const CONFIG = {
 
   // The study (questionnaires are in src/surveys.js).
   study: {
-    // The study server, e.g. 'https://host/study' (see server/).
-    // Without it, or without oauthClientId, nobody is asked to join the study.
+    // The study server, e.g. 'https://host/study' (see server/). It has the AI's
+    // answers, so only the demo works without it. Nobody is asked to join the
+    // study without oauthClientId.
     serverUrl: 'https://cse-secondlookapi-prd-web-01.oit.umn.edu/study',
     infoSheet: 'information-sheet.html',
     infoSheetVersion: '1',  // stored with each participant's agreement; raise it when the sheet changes
@@ -44,8 +45,8 @@ export const CONFIG = {
     checkInAfter: 3,        // needs and motivation questionnaires after this many classifications in a session
   },
 
-  // Subject metadata keys holding the model output. A leading '#' hides a
-  // field from volunteers in the standard Zooniverse metadata viewer.
+  // The fields of the model's answer for a galaxy, in the study server's files
+  // and in the demo subjects.
   metadataKeys: {
     label: '#ai_label',
     confidence: '#ai_confidence',

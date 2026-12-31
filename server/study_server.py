@@ -1,7 +1,7 @@
-"""Stores Second Look's study records: consent, questionnaires and behaviour.
+"""Stores Second Look's study records, assigns groups and serves the AI's answers.
 
 A small WSGI app using only the standard library and SQLite. The web page sends
-records and can never read them back. To read them, run this on the server:
+records (consent, questionnaires and behaviour) and can never read them back. To read them, run this on the server:
 
     python3 study_server.py export > records.jsonl
 
@@ -10,12 +10,24 @@ Each participant has one pseudonym, whatever device they use. It is a keyed hash
 account without STUDY_SECRET. The account ID is looked up from the person's
 Zooniverse sign-in, used once, and never stored.
 
+Everyone who agrees to take part is put in a group, "static" or "dynamic", for
+good. The page is never told the group, only which model version to load.
+
+The AI's answers are files in the models folder, one folder per model version:
+
+    models/versions.json                 {"static": "second-look-v2", "dynamic": "second-look-v2"}
+    models/second-look-v2/SL0001.json    prediction, confidence and similar examples
+    models/second-look-v2/SL0001.png     heat map
+
+People outside the study get the static group's version.
+
 Settings come from the environment:
     STUDY_SECRET    key for the pseudonyms, at least 32 characters. Changing it
                     gives everyone a new pseudonym, so set it once.
     STUDY_DB        path of the SQLite database (default: study.db)
     STUDY_ORIGINS   comma-separated origins allowed to send records, e.g.
                     https://malikkhadar.github.io
+    STUDY_MODELS    the models folder (default: "models" next to this file)
     PANOPTES_URL    default: https://panoptes.zooniverse.org
 
 See README.md in this folder for how to install it.
@@ -25,16 +37,20 @@ import hmac
 import json
 import os
 import re
+import secrets
 import sqlite3
 import sys
 import urllib.error
 import urllib.request
 from contextlib import closing
 from datetime import datetime, timezone
+from pathlib import Path
 
 MAX_BYTES = 64 * 1024
 TYPES = {"consent", "intake", "classification", "check_in", "withdrawal"}
 ID_PATTERN = re.compile(r"[A-Za-z0-9-]{8,64}")
+GROUPS = ("static", "dynamic")
+MODEL_FILE = re.compile(r"/models/([A-Za-z0-9][A-Za-z0-9-]*)/([A-Za-z0-9-]+\.(json|png))")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS records (
@@ -49,10 +65,19 @@ CREATE TABLE IF NOT EXISTS records (
 INDEX = "CREATE INDEX IF NOT EXISTS by_participant ON records (participant, type, created_at)"
 
 
+GROUP_TABLE = """
+CREATE TABLE IF NOT EXISTS groups (
+    participant  TEXT PRIMARY KEY,
+    name         TEXT NOT NULL,
+    assigned_at  TEXT NOT NULL
+)"""
+
+
 def connect():
     db = sqlite3.connect(os.environ.get("STUDY_DB", "study.db"), timeout=10)
     db.execute(SCHEMA)
     db.execute(INDEX)
+    db.execute(GROUP_TABLE)
     return db
 
 
@@ -80,6 +105,32 @@ def pseudonym(user_id):
     return hmac.new(secret.encode(), f"zooniverse:{user_id}".encode(), hashlib.sha256).hexdigest()[:32]
 
 
+def group_of(participant):
+    """The person's group. The first time, the smaller group, or a random one if they are level."""
+    with closing(connect()) as db, db:
+        db.execute("BEGIN IMMEDIATE")  # so two people joining at once can't both see the same sizes
+        row = db.execute("SELECT name FROM groups WHERE participant = ?", (participant,)).fetchone()
+        if row:
+            return row[0]
+        sizes = {g: db.execute("SELECT COUNT(*) FROM groups WHERE name = ?", (g,)).fetchone()[0] for g in GROUPS}
+        group = secrets.choice([g for g in GROUPS if sizes[g] == min(sizes.values())])
+        db.execute("INSERT INTO groups VALUES (?, ?, ?)",
+                   (participant, group, datetime.now(timezone.utc).isoformat(timespec="seconds")))
+        return group
+
+
+def models_folder():
+    return Path(os.environ.get("STUDY_MODELS") or Path(__file__).resolve().parent / "models")
+
+
+def current_model(group):
+    """The model version a group gets now, or None if none is set."""
+    try:
+        return json.loads((models_folder() / "versions.json").read_text(encoding="utf-8")).get(group)
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
 def study_state(participant):
     """What the page needs to carry on where this person left off on any device."""
     with closing(connect()) as db:
@@ -91,15 +142,22 @@ def study_state(participant):
         consent, withdrawal, last = latest("consent"), latest("withdrawal"), latest("classification")
         intake = [json.loads(data).get("survey") for (data,) in db.execute(
             "SELECT data FROM records WHERE participant = ? AND type = 'intake'", (participant,))]
+        check_in = [json.loads(data) for (data,) in db.execute(
+            "SELECT data FROM records WHERE participant = ? AND type = 'check_in'", (participant,))]
+    status = "withdrawn" if withdrawal else "enrolled" if consent else None
     return {
         "participant": participant,
-        "status": "withdrawn" if withdrawal else "enrolled" if consent else None,
+        "status": status,
+        "model": current_model(group_of(participant)) if status == "enrolled" else None,
         "consent": consent and consent[0],
         "intake": intake,
         "last": last and {
             "at": last[1],
+            "classification_id": last[0].get("classification_id"),
             "classification_number": last[0].get("classification_number"),
             "session": last[0].get("session"),
+            # Which check-in questionnaires were answered after it.
+            "check_in": [c.get("survey") for c in check_in if c.get("classification_id") == last[0].get("classification_id")],
         },
     }
 
@@ -140,7 +198,7 @@ def application(environ, start_response):
     if origin in allowed:
         headers += [
             ("Access-Control-Allow-Origin", origin),
-            ("Access-Control-Allow-Methods", "POST"),
+            ("Access-Control-Allow-Methods", "GET, POST"),
             ("Access-Control-Allow-Headers", "Content-Type, Authorization"),
             ("Access-Control-Max-Age", "86400"),
         ]
@@ -151,6 +209,24 @@ def application(environ, start_response):
 
     method = environ["REQUEST_METHOD"]
     path = environ.get("PATH_INFO", "").rstrip("/")
+    if path.startswith("/models/"):  # the AI's answers, which aren't private
+        if method != "GET":
+            return reply("405 Method Not Allowed", error="only GET is supported")
+        if path == "/models/current":
+            headers.append(("Cache-Control", "no-store"))
+            model = current_model("static")
+            return reply("200 OK", model=model) if model else reply("503 Service Unavailable", error="no model is set")
+        match = MODEL_FILE.fullmatch(path)
+        try:
+            body = (models_folder() / match[1] / match[2]).read_bytes() if match else None
+        except FileNotFoundError:
+            body = None
+        if body is None:
+            return reply("404 Not Found", error="not found")
+        headers[0] = ("Content-Type", "image/png" if match[3] == "png" else "application/json")
+        headers.append(("Cache-Control", "public, max-age=3600"))
+        start_response("200 OK", headers)
+        return [body]
     if path not in ("/records", "/me"):
         return reply("404 Not Found", error="not found")
     if method == "OPTIONS":
@@ -185,10 +261,11 @@ def application(environ, start_response):
 
 
 def export(out):
-    """One JSON object per line, in the order received."""
-    columns = ("id", "participant", "type", "created_at", "received_at", "data")
+    """One JSON object per line, in the order received, with the person's group."""
+    columns = ("id", "participant", "group", "type", "created_at", "received_at", "data")
     with closing(connect()) as db:
-        for row in db.execute(f"SELECT {', '.join(columns)} FROM records ORDER BY rowid"):
+        for row in db.execute("SELECT id, participant, name, type, created_at, received_at, data "
+                              "FROM records LEFT JOIN groups USING (participant) ORDER BY records.rowid"):
             record = dict(zip(columns, row))
             record["data"] = json.loads(record["data"])
             out.write(json.dumps(record, ensure_ascii=False) + "\n")

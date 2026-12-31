@@ -1,9 +1,8 @@
 /**
- * Reads a model's prediction and explanation out of Panoptes subject metadata.
+ * Reads a model's prediction and explanation for a galaxy.
  *
- * Subject manifests are CSV, so every metadata value arrives as a string;
- * structured fields are JSON-encoded strings. Values that are already objects
- * (e.g. the demo subjects) are accepted as-is. Malformed optional fields are
+ * Values may be strings, with structured fields JSON-encoded, as in the demo
+ * subjects, or already numbers and objects, as in the study server's files. Malformed optional fields are
  * dropped rather than failing the subject.
  */
 

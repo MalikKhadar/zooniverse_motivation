@@ -1,5 +1,6 @@
 import { CONFIG, LABEL_NAMES, CLASS_LABELS } from './config.js';
 import { parsePrediction, subjectImage } from './ai.js';
+import { fetchCurrentModel, fetchAnswer } from './ai-server.js';
 import { ReviewTracker, buildClassification, answerIndex, withoutBehaviour } from './classification.js';
 import { PanoptesClient, Auth } from './panoptes.js';
 import { DEMO_PROJECT, DEMO_WORKFLOW, DEMO_SUBJECTS } from './demo.js';
@@ -90,6 +91,7 @@ const state = {
   current: null,
   goldQueue: [],
   goldWorkflow: null,
+  model: null, // the model version for this session
   busy: false,
   stats: { accept: 0, reject: 0, unassisted: 0 },
 };
@@ -113,6 +115,7 @@ const demoSource = {
 const panoptesSource = {
   async load() {
     const project = await client.getProject(settings.projectId);
+    if (!CONFIG.study.serverUrl) throw new Error('No study server is set (CONFIG.study.serverUrl), so there are no answers from the AI.');
     // Never guess: another of the project's workflows may be live with volunteers.
     if (!settings.workflowId) throw new Error('No workflow is set (workflowId).');
     const workflow = await client.getWorkflow(settings.workflowId);
@@ -142,18 +145,69 @@ const panoptesSource = {
 
 const source = settings.demo ? demoSource : panoptesSource;
 
+/* ---------- The AI's answers ---------- */
+
+const AI_UNAVAILABLE = "We can't reach the AI right now. Please try again later.";
+
+/**
+ * The model version to show. It is chosen when a session starts and stays the
+ * same until the next one. The study server decides for people in the study.
+ */
+async function modelFor(place) {
+  if (settings.demo) return null;
+  if (place.model) return place.model;
+  try {
+    const { serverUrl } = CONFIG.study;
+    if (participant.enrolled) await studyLog.flush(); // it must know they agreed
+    const model = participant.enrolled
+      ? (await fetchStudyState(serverUrl, auth.token)).model
+      : await fetchCurrentModel(serverUrl);
+    if (!model) throw new Error('No model version was given.');
+    return model;
+  } catch (err) {
+    console.warn(err);
+    throw new Error(AI_UNAVAILABLE);
+  }
+}
+
+const predictions = new Map(); // so that a galaxy fetched ahead of time isn't fetched again
+
+/**
+ * The AI's answer for a subject, or null if it has none. Never shows a galaxy
+ * without the AI because of an outage: that would change what people experience.
+ */
+async function predictionFor(subject) {
+  const parse = metadata => parsePrediction({ ...subject, metadata }, CONFIG.metadataKeys, LABEL_NAMES);
+  if (settings.demo) return parse(subject.metadata);
+  const galaxyId = subject.metadata?.id;
+  if (!galaxyId) return null;
+  const key = `${state.model}/${galaxyId}`;
+  if (!predictions.has(key)) {
+    predictions.set(key, fetchAnswer(CONFIG.study.serverUrl, state.model, galaxyId, CONFIG.metadataKeys.saliency));
+  }
+  try {
+    const fields = await predictions.get(key);
+    return fields && parse(fields);
+  } catch (err) {
+    predictions.delete(key);
+    console.warn(err);
+    throw new Error(AI_UNAVAILABLE);
+  }
+}
+
 /* ---------- Queue ---------- */
 
 async function nextReviewable() {
   for (let attempt = 0; attempt < 3; attempt += 1) {
     while (state.queue.length) {
-      const subject = state.queue.shift();
-      const prediction = parsePrediction(subject, CONFIG.metadataKeys, LABEL_NAMES);
+      const [subject] = state.queue;
+      const prediction = await predictionFor(subject);
+      state.queue.shift();
       if (prediction && CONFIG.classes[prediction.label]) return { subject, prediction };
       state.seen.add(String(subject.id));
       console.warn(prediction
         ? `Subject ${subject.id}: AI label "${prediction.label}" is not in CONFIG.classes; skipped.`
-        : `Subject ${subject.id} has no ${CONFIG.metadataKeys.label} metadata; skipped.`);
+        : `Subject ${subject.id} has no answer from the AI; skipped.`);
     }
     const batch = await source.nextBatch();
     if (!batch.length) return null;
@@ -180,9 +234,11 @@ async function nextUnassisted() {
 
 function prefetch() {
   for (const subject of state.queue.slice(0, 2)) {
-    const prediction = parsePrediction(subject, CONFIG.metadataKeys, LABEL_NAMES);
-    const url = subjectImage(subject, prediction);
-    if (url) new Image().src = url;
+    predictionFor(subject).then((prediction) => {
+      for (const url of [subjectImage(subject, prediction), prediction?.saliencyUrl]) {
+        if (url) new Image().src = url;
+      }
+    }).catch(() => {}); // tried again when it is needed
   }
 }
 
@@ -452,8 +508,6 @@ function renderPrediction(prediction) {
     $('confidence-meter').setAttribute('aria-valuenow', String(Math.round(prediction.confidence * 100)));
     $('confidence-text').textContent = `${percent(prediction.confidence)} confident`;
   }
-  $('model-name').hidden = !prediction.model;
-  $('model-name').textContent = prediction.model ? `Model: ${prediction.model}` : '';
   $('saliency-image').src = prediction.saliencyUrl || '';
   renderExplanation(prediction);
 }
@@ -497,7 +551,9 @@ function showFeedback(kind, message) {
 
 async function advance() {
   try {
-    const unassisted = participant.nextPlace().position === 1;
+    const upcoming = participant.nextPlace();
+    state.model = await modelFor(upcoming);
+    const unassisted = upcoming.position === 1;
     const next = unassisted ? await nextUnassisted() : await nextReviewable();
     if (!next) {
       state.current = null;
@@ -565,6 +621,7 @@ async function askCheckIn() {
 function restartLapsedSession() {
   const { current } = state;
   if (!current?.prediction || state.busy || $('state-review').hidden) return false;
+  if (auth.expired) return false; // submitting asks them to sign in first
   if (participant.nextPlace().position !== 1) return false;
   state.seen.delete(String(current.subject.id));
   state.queue.unshift(current.subject);
@@ -591,7 +648,7 @@ async function submit({ talk = false } = {}) {
   setDecisionEnabled(false);
 
   const { subject, workflow, tracker, selected, gold, answers } = state.current;
-  const place = participant.nextPlace(tracker.startedAt);
+  const place = { ...participant.nextPlace(tracker.startedAt), model: state.model };
   const finishedAt = Date.now();
   if (talk) tracker.record('talk');
   const review = tracker.finish(selected);
@@ -776,14 +833,13 @@ async function joinStudy() {
     participant.data.id ||= randomId();
   } else if (studyAvailable && [null, 'enrolled'].includes(participant.status)) {
     try {
-      participant.sync(await fetchStudyState(CONFIG.study.serverUrl, auth.token));
+      participant.sync(await fetchStudyState(CONFIG.study.serverUrl, auth.token), {
+        checkInAfter: CONFIG.study.checkInAfter, checkInSurveys: CHECK_IN.map(survey => survey.id),
+      });
     } catch (err) {
       console.warn(err);
-      if (!participant.id) {
-        // Nobody new can join without a pseudonym; ask again next time.
-        showWarning("We can't reach the study right now. You can still classify, and we'll try again next time you visit.");
-        return;
-      }
+      // Nobody new can join without a pseudonym, and the AI is on the same server.
+      if (!participant.id) throw new Error(AI_UNAVAILABLE);
     }
   }
   await enrol();
@@ -856,7 +912,7 @@ async function init() {
     state.workflow = workflow;
     checkWorkflow(workflow);
     if (!studyAvailable) {
-      showWarning('Nobody is asked to join the study until CONFIG.study.serverUrl and CONFIG.oauthClientId are set.');
+      showWarning('Nobody is asked to join the study until CONFIG.oauthClientId is set.');
     }
     renderHeader();
   } catch (err) {

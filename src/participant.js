@@ -22,7 +22,7 @@ const blank = () => ({
   consentSent: false,
   intake: {}, // questionnaire ID → true once answered
   classificationCount: 0,
-  session: null, // { number, position, startedAt, lastAt }
+  session: null, // { number, position, startedAt, lastAt, model }
   checkIn: null, // the check-in still to answer: { surveys: [IDs], after: what it follows }
 });
 
@@ -80,7 +80,7 @@ export class Participant {
   }
 
   /** Catches up with what the study server knows, perhaps from another browser. */
-  sync({ participant, status, consent, intake = [], last }) {
+  sync({ participant, status, consent, intake = [], last }, { checkInAfter, checkInSurveys = [] } = {}) {
     const { data } = this;
     data.id = participant;
     if (status === 'withdrawn') {
@@ -95,8 +95,20 @@ export class Participant {
     for (const survey of intake) data.intake[survey] = true;
     const lastAt = Date.parse(last?.at);
     if (last?.session && lastAt > (data.session?.lastAt || 0)) {
-      const { number, position, started_at: startedAt } = last.session;
-      data.session = { number, position, startedAt: Date.parse(startedAt), lastAt };
+      const { number, position, started_at: startedAt, model } = last.session;
+      data.session = { number, position, startedAt: Date.parse(startedAt), lastAt, model };
+      // The other browser may have been closed during the check-in.
+      data.checkIn = position === checkInAfter ? {
+        surveys: checkInSurveys,
+        after: {
+          classification_id: last.classification_id,
+          classification_number: last.classification_number,
+          session: last.session,
+        },
+      } : null;
+    }
+    if (data.checkIn && data.checkIn.after.classification_id === last?.classification_id) {
+      data.checkIn.surveys = data.checkIn.surveys.filter(survey => !last.check_in?.includes(survey));
     }
     data.classificationCount = Math.max(data.classificationCount, last?.classification_number || 0);
     this.save();
@@ -132,7 +144,7 @@ export class Participant {
     if (!session || now - session.lastAt > this.sessionGapMs) {
       return { number: (session?.number || 0) + 1, position: 1, startedAt: shownAt };
     }
-    return { number: session.number, position: session.position + 1, startedAt: session.startedAt };
+    return { number: session.number, position: session.position + 1, startedAt: session.startedAt, model: session.model };
   }
 
   recordClassification(place = this.nextPlace()) {
@@ -167,6 +179,7 @@ export class Participant {
         number: place.number,
         position: place.position,
         started_at: new Date(place.startedAt).toISOString(),
+        model: place.model, // the version for the whole session, also for the galaxy without the AI
       },
     };
   }

@@ -366,15 +366,88 @@ test('live: study records catch up after the study server was down', async () =>
   await page.close();
 });
 
-test('live: without a study server nobody is asked to join', async () => {
+test('live: without a study server there are no answers from the AI', async () => {
   const mock = mockPanoptes({ serverUrl: '' });
   const { page } = await open('?project=123&workflow=456&gold=789', mock.setup, { auth: SIGNED_IN });
-  assert.match(await page.textContent('#warning-banner'), /serverUrl/);
-  assert.equal(await page.isVisible('#leave-button'), false);
+  assert.match(await page.textContent('#error-message'), /serverUrl/);
+  await page.close();
+});
+
+test('live: people in the study get the version the server picks, for the whole session', async () => {
+  const mock = mockPanoptes({ studyState: { status: 'enrolled', intake: ['aias4', 'explanation_familiarity'] } });
+  const { page, errors } = await open('?project=123&workflow=456&gold=789', mock.setup, {
+    participant: enrolled({ session: null }), auth: SIGNED_IN,
+  });
+  assert.equal(await page.isVisible('#unassisted-note'), true);
   await page.keyboard.press('1');
   await page.keyboard.press('Enter');
-  await settled(page, 0);
-  assertNoStudyData(mock.posted[0]);
+  await settled(page, 10);
+  assert.ok(!(await page.innerText('body')).includes('-model'), 'the version is not shown');
+  await page.click('#submit-button');
+  await page.waitForSelector('#state-finished:not([hidden])');
+  await page.waitForFunction(() => localStorage.getItem('second-look:outbox') === '[]');
+  assert.deepEqual(mock.records.map(r => r.data.session.model), ['group-model', 'group-model']);
+  assert.equal(mock.records[1].data.review.ai_model, 'group-model');
+  assert.ok(mock.asked.length && mock.asked.every(path => path.startsWith('group-model/')), String(mock.asked));
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('live: a new version waits for the next session', async () => {
+  const mock = mockPanoptes({ studyState: { status: 'enrolled' } });
+  const session = { number: 2, position: 5, startedAt: Date.now() - 60_000, lastAt: Date.now() - 1_000, model: 'earlier-model' };
+  const { page } = await open('?project=123&workflow=456&gold=789', mock.setup, { participant: enrolled({ session }), auth: SIGNED_IN });
+  assert.ok(mock.asked.every(path => path.startsWith('earlier-model/')), String(mock.asked));
+  await page.evaluate(() => {
+    const { participant, restartLapsedSession } = window.__secondLook;
+    participant.data.session.lastAt -= 61 * 60_000;
+    participant.save();
+    restartLapsedSession();
+  });
+  await page.waitForSelector('#unassisted-note:not([hidden])');
+  await page.keyboard.press('1');
+  await page.keyboard.press('Enter');
+  await settled(page, 10);
+  assert.equal(mock.asked.at(-1).split('/')[0], 'group-model');
+  assert.equal(await page.isVisible('#suggestion'), true);
+  await page.close();
+});
+
+test('live: people outside the study get the public version', async () => {
+  const mock = mockPanoptes();
+  const { page } = await open('?project=123&workflow=456&gold=789', mock.setup, { participant: midSession(), auth: SIGNED_IN });
+  assert.equal(mock.asked[0], 'current');
+  assert.ok(mock.asked.slice(1).every(path => path.startsWith('public-model/')), String(mock.asked));
+  await page.close();
+});
+
+test('live: when the AI cannot be reached, no galaxy is shown without it', async () => {
+  let up = false;
+  const mock = mockPanoptes({ modelsUp: () => up });
+  const { page } = await open('?project=123&workflow=456&gold=789', mock.setup, { participant: midSession(), auth: SIGNED_IN });
+  assert.match(await page.textContent('#error-message'), /can't reach the AI/);
+  assert.equal(await page.isVisible('#state-review'), false);
+  up = true;
+  await page.reload();
+  await page.waitForSelector('#state-review:not([hidden])');
+  assert.equal(await page.isVisible('#suggestion'), true);
+  await page.close();
+});
+
+test('live: coming back after the sign-in expired asks for sign-in, not an error', async () => {
+  const mock = mockPanoptes();
+  const { page } = await open('?project=123&workflow=456&gold=789', mock.setup, { participant: enrolled(), auth: SIGNED_IN });
+  await page.evaluate(() => {
+    const { participant, auth, restartLapsedSession } = window.__secondLook;
+    participant.data.session.lastAt -= 180 * 60_000;
+    participant.save();
+    auth.expiresAt = 1;
+    restartLapsedSession();
+  });
+  assert.equal(await page.isVisible('#state-review'), true);
+  await page.click('#submit-button');
+  await page.waitForSelector('#sign-in-button');
+  assert.equal(mock.posted.length, 0);
   await page.close();
 });
 
@@ -402,6 +475,38 @@ test('live: a participant carries on in a new browser under the same pseudonym',
   await page.close();
 });
 
+test('live: a check-in left unfinished in one browser carries on in another', async () => {
+  const session = { ...ELSEWHERE.last.session, position: 3, model: 'group-model' };
+  const last = { ...ELSEWHERE.last, classification_id: '70', session, check_in: ['needs'] };
+  const mock = mockPanoptes({ studyState: { ...ELSEWHERE, last } });
+  const { page, errors } = await open('?project=123&workflow=456&gold=789', mock.setup, {
+    auth: SIGNED_IN, waitFor: 'form.survey',
+  });
+  await answerSurvey(page, 'sims', 5); // not the needs again
+  await page.waitForSelector('#state-review:not([hidden])');
+  await page.waitForFunction(() => localStorage.getItem('second-look:outbox') === '[]');
+  assert.deepEqual(mock.records.map(r => [r.type, r.data.survey, r.data.classification_id]), [['check_in', 'sims', '70']]);
+  assert.deepEqual(mock.records[0].data.session, session);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('live: a check-in finished in another browser is not asked again here', async () => {
+  const session = { number: 2, position: 3, startedAt: Date.now() - 60_000, lastAt: Date.now() - 1_000 };
+  const last = {
+    at: new Date(session.lastAt - 50).toISOString(), classification_id: '70', classification_number: 10,
+    session: { number: 2, position: 3, started_at: new Date(session.startedAt).toISOString(), model: 'group-model' },
+    check_in: ['needs', 'sims'],
+  };
+  const mock = mockPanoptes({ studyState: { ...ELSEWHERE, last } });
+  const { page } = await open('?project=123&workflow=456&gold=789', mock.setup, {
+    participant: enrolled({ session, checkIn: { surveys: ['needs', 'sims'], after: { classification_id: '70' } } }),
+    auth: SIGNED_IN, waitFor: '#state-review:not([hidden]), form.survey',
+  });
+  assert.equal(await page.isVisible('#state-review'), true);
+  await page.close();
+});
+
 test('live: leaving the study holds in every browser', async () => {
   const mock = mockPanoptes({ studyState: { ...ELSEWHERE, status: 'withdrawn' } });
   const { page } = await open('?project=123&workflow=456&gold=789', mock.setup, { participant: enrolled(), auth: SIGNED_IN });
@@ -423,10 +528,9 @@ test('live: the sheet offers sign-in to people already taking part', async () =>
 });
 
 test('live: nobody new can join while the study server is down', async () => {
-  const mock = mockPanoptes({ studyServerUp: () => false });
+  const mock = mockPanoptes({ studyServerUp: () => false, modelsUp: () => false });
   const { page } = await open('?project=123&workflow=456&gold=789', mock.setup, { auth: SIGNED_IN });
-  assert.match(await page.textContent('#warning-banner'), /can't reach the study/);
+  assert.match(await page.textContent('#error-message'), /can't reach the AI/);
   assert.equal(await page.isVisible('#leave-button'), false);
-  assert.equal(await page.isVisible('#unassisted-note'), true);
   await page.close();
 });

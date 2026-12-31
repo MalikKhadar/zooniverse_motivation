@@ -63,13 +63,14 @@ that was an accept or a reject is recorded in the metadata (see
 change `CONFIG.task`. The page shows a warning if the workflow doesn't have the
 expected task or the number of answers doesn't match the classes.
 
-### 2. Upload subjects with AI output in their metadata
+### 2. Upload the galaxies, and put the AI's answers on the study server
 
-The model output travels in **subject metadata**, so all you need is a subject
-set. [`model/explain_colab.ipynb`](model/explain_colab.ipynb) makes a folder of
+Zooniverse has the galaxies. The study server has the AI's answers and
+explanations, for every model version, so a new version never changes anything on
+Zooniverse. [`model/explain_colab.ipynb`](model/explain_colab.ipynb) makes a folder of
 images with two manifests: `manifest.csv` (galaxies with predictions) and
 `gold_manifest.csv` (expert-labelled galaxies, without their labels). Its last
-step uploads them with [`scripts/upload_subjects.py`](scripts/upload_subjects.py),
+step runs [`scripts/upload_subjects.py`](scripts/upload_subjects.py),
 which lists the manifest columns and uses the
 [panoptes-python-client](https://github.com/zooniverse/panoptes-python-client).
 It also runs on its own:
@@ -80,24 +81,24 @@ python3 scripts/upload_subjects.py FOLDER   # only checks the folder
 python3 scripts/upload_subjects.py FOLDER --project 12345 --workflow 67890 --gold-workflow 54321
 ```
 
-The gold galaxies go first, so Zooniverse hosts the images used as the AI's
-examples. The script never makes a workflow active, and stops if one already is.
+It uploads the galaxies that aren't there yet, then writes the AI's answers to
+`FOLDER/answers/MODEL`. [`server/README.md`](server/README.md#model-versions) says how
+to put those on the server. The script never makes a workflow active, and stops if
+one already is.
 
-If you upload subjects another way, use these metadata keys. Values are
-strings, and structured values are JSON strings. Only `#ai_label` is required.
-Subjects without it are skipped.
+The page matches a galaxy to its answer by the `id` in its Zooniverse metadata
+(`SL0001`…). An answer is a JSON file with these fields. Only `#ai_label` is
+required, and galaxies without an answer are skipped. The demo subjects have the same
+fields in their metadata.
 
-| Key | Example | Notes |
+| Field | Example | Notes |
 |---|---|---|
-| `#ai_label` | `spiral` | The model's predicted class |
-| `#ai_confidence` | `0.91`, `91`, `91%` | Falls back to the label's entry in `#ai_probabilities` |
-| `#ai_probabilities` | `{"spiral":0.91,"elliptical":0.09}` | Object or `[{"label","value"}]` list |
-| `#ai_saliency` | `1` or `https://…/heat.png` | Index into the subject's `locations`, or a URL. A transparent PNG the same size as the image works best |
-| `#ai_examples` | `[{"url":"…","label":"ring"},{"url":"…","label":"shell"}]` | For each class, the training galaxies nearest this subject in the model's feature space (a few per class). A class without examples can't be drilled into. Untagged examples count as the AI's class |
-| `#ai_model` | `galaxy-cnn-v2` | Shown under the confidence bar and stored with each classification |
-
-The `#` prefix hides these fields from volunteers in the standard Zooniverse
-metadata viewer. Change the keys in `CONFIG.metadataKeys` if needed.
+| `#ai_label` | `ring` | The model's predicted class |
+| `#ai_confidence` | `0.91` | Falls back to the label's entry in `#ai_probabilities` |
+| `#ai_probabilities` | `{"ring":0.91,"shell":0.09}` | Confidence in every class |
+| `#ai_saliency` | `SL0001.png` | The heat map, a file next to this one: a transparent PNG the same size as the image |
+| `#ai_examples` | `[{"url":"…","label":"ring"},{"url":"…","label":"shell"}]` | For each class, the training galaxies nearest this one in the model's feature space. A class without examples can't be drilled into |
+| `#ai_model` | `second-look-v2` | Stored with each classification. Never shown, so nobody can tell that their model was updated |
 
 List the model's classes in `CONFIG.classes`, keyed by the raw label in
 `#ai_label`, with a display name and a silhouette. Subjects whose AI label is
@@ -180,7 +181,8 @@ records:
     "classification_id": "123456",            // joins this to the Zooniverse export
     "project": "123", "workflow": "456", "subjects": ["901"],
     "classification_number": 5,
-    "session": { "number": 2, "position": 3, "started_at": "…" },  // when its first galaxy came on screen
+    "session": { "number": 2, "position": 3, "started_at": "…",   // when its first galaxy came on screen
+                 "model": "second-look-v2" },                      // the version for the whole session
     "unassisted": false, "gold": false, "assigned_workflow": "456",
     "started_at": "…", "finished_at": "…",
     "review": {                               // everything in ai_review, and:
@@ -264,13 +266,24 @@ expert-labelled galaxies and needs the same question task. Never put the expert'
 labels in its metadata, which is public. Match them by subject ID in the analysis.
 Without this workflow, the first galaxy is an ordinary one with its prediction hidden.
 
-**The study server** is set in `CONFIG.study.serverUrl`. Without it, or without
-sign-in set up, nobody is asked to join the study and everyone only classifies.
+**The study server** is set in `CONFIG.study.serverUrl`. It has the AI's answers, so
+only the demo works without it. If it can't be reached, the page says so and never
+shows a galaxy without its AI answer instead. Without sign-in set up, nobody is
+asked to join the study and everyone only classifies.
+
+**Groups and model versions.** The study server puts each person who joins in the
+static or dynamic group, at random but keeping the groups level, for good. The page
+is only told which model version to load, not the group. A session keeps the
+version it started with. People outside the study get the static group's version.
+The server's export has the group of every record.
 
 **Several devices.** In a new browser, a participant signs in from the information
 sheet and carries on: no repeated intake, the same session, and leaving the study
 holds everywhere. For people not in the study, only the browser remembers their
 choice (in `localStorage`, per account), so a new browser shows the sheet again.
+For people in the study, the server knows everything the browser remembers, except
+records it hasn't received yet: group, consent, questionnaires answered or still
+to answer, session and model version.
 
 ## Explanation modes
 
@@ -298,7 +311,7 @@ python3 scripts/make_demo_subjects.py path/to/images   # rebuild the demo from <
 | `index.html`, `styles.css` | Page shell and styling |
 | `src/config.js` | Everything a project is expected to change |
 | `src/app.js` | UI, subject queue and submission flow |
-| `src/ai.js` | Reads predictions and explanations from subject metadata |
+| `src/ai-server.js`, `src/ai.js` | Gets the AI's answers from the study server, and parses them |
 | `src/classification.js` | Decision/explanation timing and the Panoptes payload |
 | `src/panoptes.js` | Panoptes API client and OAuth sign-in |
 | `src/surveys.js`, `src/survey-view.js` | Questionnaire items, scoring and form |
